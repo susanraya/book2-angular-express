@@ -188,4 +188,31 @@ describe("Sign in / register screen", () => {
     );
     expect(component.session()).toBe("");
   });
+
+  it("[AC-010] offers no password-reset or forgot-password option on the sign-in page", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    await fixture.whenStable();
+
+    const text = fixture.nativeElement.textContent;
+    expect(text).not.toContain("Forgot password");
+    expect(text).not.toContain("Reset password");
+    expect(fixture.nativeElement.querySelector('[data-testid="forgot-password"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="reset-password"]')).toBeNull();
+  });
+
+  it("[AC-010] makes clear that a forgotten password cannot be recovered", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    await fixture.whenStable();
+
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain("If you forget your password");
+    expect(text).toContain(
+      "There is no reset link. book2 angular express sends no email at all, so a forgotten password cannot be",
+    );
+    expect(text).toContain(
+      "recovered and the shelves behind it stay locked. Keep yours in a password manager.",
+    );
+  });
 });
