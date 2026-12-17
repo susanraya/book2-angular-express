@@ -45,6 +45,14 @@ export const LoginOut = z
   .openapi("LoginOut");
 export type LoginOut = z.infer<typeof LoginOut>;
 
+/** Response of POST /auth/logout: confirms the session token was revoked. */
+export const LogoutOut = z
+  .object({
+    loggedOut: z.literal(true).openapi({ description: "The session token was revoked" }),
+  })
+  .openapi("LogoutOut");
+export type LogoutOut = z.infer<typeof LogoutOut>;
+
 /** The one shape every error response takes, whatever the status code. */
 export const ErrorOut = z
   .object({

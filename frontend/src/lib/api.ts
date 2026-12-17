@@ -20,6 +20,13 @@ export const API_PROJECT_ID: string = import.meta.env.VITE_API_PROJECT_ID ?? "";
 // is no `localStorage`.
 const SESSION_TOKEN_KEY = "session_token";
 
+// The moment the session was last known to be in use. The sign-in screen tells the user
+// their session "ends after 30 minutes without activity" (NFR-003 / AC-008): this is that
+// configured expiry, checked client-side by the route guard so an idle tab is sent back to
+// sign-in before it can reach a shelf or book page.
+const SESSION_ACTIVITY_KEY = "session_last_activity";
+export const SESSION_IDLE_MS = 30 * 60 * 1000;
+
 export function getSessionToken(): string | null {
   if (typeof window === "undefined") return null;
   try {
@@ -33,6 +40,7 @@ export function setSessionToken(token: string): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(SESSION_TOKEN_KEY, token);
+    touchSessionActivity();
   } catch {
     // Storage unavailable (private mode, quota): the session just won't persist.
   }
@@ -42,7 +50,31 @@ export function clearSessionToken(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(SESSION_TOKEN_KEY);
+    window.localStorage.removeItem(SESSION_ACTIVITY_KEY);
   } catch {
     // Nothing to clear if storage was never reachable.
+  }
+}
+
+/** Marks the session as active now: call on sign-in and on every guarded navigation. */
+export function touchSessionActivity(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SESSION_ACTIVITY_KEY, String(Date.now()));
+  } catch {
+    // Storage unavailable: expiry just can't be tracked.
+  }
+}
+
+/** True once there is no token, or its last known activity is older than the idle expiry. */
+export function isSessionExpired(): boolean {
+  if (typeof window === "undefined") return true;
+  if (!getSessionToken()) return true;
+  try {
+    const raw = window.localStorage.getItem(SESSION_ACTIVITY_KEY);
+    const last = raw ? Number(raw) : NaN;
+    return Number.isNaN(last) || Date.now() - last > SESSION_IDLE_MS;
+  } catch {
+    return true;
   }
 }

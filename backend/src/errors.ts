@@ -17,6 +17,12 @@ export const SIGN_IN_FAILED = {
   message: "Incorrect email or password",
 } as const;
 
+export const SESSION_INVALID = {
+  status: 401,
+  error: "session_invalid",
+  message: "Session is invalid, revoked or expired",
+} as const;
+
 export const VALIDATION_ERROR = {
   status: 400,
   error: "validation_error",

@@ -8,9 +8,15 @@
  */
 import { Router } from "express";
 
-import { RegisterIn, RegisterOut, LoginIn, LoginOut, ErrorOut } from "../api-models.js";
+import { RegisterIn, RegisterOut, LoginIn, LoginOut, LogoutOut, ErrorOut } from "../api-models.js";
 import { loginUser, registerUser } from "../auth/service.js";
-import { EMAIL_ALREADY_IN_USE, SIGN_IN_FAILED, VALIDATION_ERROR } from "../errors.js";
+import { bearerToken, requireSession, revokeSession } from "../auth/session.js";
+import {
+  EMAIL_ALREADY_IN_USE,
+  SESSION_INVALID,
+  SIGN_IN_FAILED,
+  VALIDATION_ERROR,
+} from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { notImplemented } from "../stubs.js";
 
@@ -116,10 +122,28 @@ registry.registerPath({
   path: "/auth/logout",
   operationId: "post_auth_logout",
   summary: "Revoke the current session token server-side so it can no longer be used.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "Session revoked",
+      content: { "application/json": { schema: LogoutOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/auth/logout", (_req, res) => {
-  res.json(notImplemented("POST /auth/logout"));
+router.post("/auth/logout", async (req, res) => {
+  const result = await revokeSession(bearerToken(req));
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: LogoutOut = { loggedOut: true };
+  res.status(200).json(body);
 });
 
 /** List the authenticated user's own shelves. Empty array when none exist. */
@@ -130,7 +154,7 @@ registry.registerPath({
   summary: "List the authenticated user's own shelves. Empty array when none exist.",
   responses: stubResponses,
 });
-router.get("/shelves", (_req, res) => {
+router.get("/shelves", requireSession, (_req, res) => {
   res.json(notImplemented("GET /shelves"));
 });
 
@@ -143,7 +167,7 @@ registry.registerPath({
     "Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation.",
   responses: stubResponses,
 });
-router.post("/shelves", (_req, res) => {
+router.post("/shelves", requireSession, (_req, res) => {
   res.json(notImplemented("POST /shelves"));
 });
 
@@ -156,7 +180,7 @@ registry.registerPath({
     "Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found.",
   responses: stubResponses,
 });
-router.patch("/shelves/:id", (_req, res) => {
+router.patch("/shelves/:id", requireSession, (_req, res) => {
   res.json(notImplemented("PATCH /shelves/:id"));
 });
 
@@ -169,7 +193,7 @@ registry.registerPath({
     "Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found.",
   responses: stubResponses,
 });
-router.delete("/shelves/:id", (_req, res) => {
+router.delete("/shelves/:id", requireSession, (_req, res) => {
   res.json(notImplemented("DELETE /shelves/:id"));
 });
 
@@ -182,7 +206,7 @@ registry.registerPath({
     "List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found.",
   responses: stubResponses,
 });
-router.get("/shelves/:id/books", (_req, res) => {
+router.get("/shelves/:id/books", requireSession, (_req, res) => {
   res.json(notImplemented("GET /shelves/:id/books"));
 });
 
@@ -195,7 +219,7 @@ registry.registerPath({
     "Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found.",
   responses: stubResponses,
 });
-router.post("/shelves/:id/books", (_req, res) => {
+router.post("/shelves/:id/books", requireSession, (_req, res) => {
   res.json(notImplemented("POST /shelves/:id/books"));
 });
 
@@ -208,7 +232,7 @@ registry.registerPath({
     "Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found.",
   responses: stubResponses,
 });
-router.patch("/books/:id", (_req, res) => {
+router.patch("/books/:id", requireSession, (_req, res) => {
   res.json(notImplemented("PATCH /books/:id"));
 });
 
@@ -221,6 +245,6 @@ registry.registerPath({
     "Delete an owned book; other books on the shelf remain. Another user's book returns not found.",
   responses: stubResponses,
 });
-router.delete("/books/:id", (_req, res) => {
+router.delete("/books/:id", requireSession, (_req, res) => {
   res.json(notImplemented("DELETE /books/:id"));
 });

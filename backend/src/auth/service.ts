@@ -7,12 +7,12 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
 
+import { sessionExpiresAt } from "./session.js";
 import { db } from "../db.js";
 import { EMAIL_ALREADY_IN_USE, SIGN_IN_FAILED } from "../errors.js";
 import { sessions, users } from "../schema.js";
 
 const BCRYPT_ROUNDS = 10;
-const SESSION_DURATION_HOURS = 24;
 
 export type RegisterResult =
   | { ok: true; userId: string; email: string; sessionToken: string }
@@ -51,13 +51,12 @@ export async function registerUser(email: string, password: string): Promise<Reg
 
   const sessionToken = `${randomUUID()}${randomUUID()}`;
   const tokenHash = await bcrypt.hash(sessionToken, BCRYPT_ROUNDS);
-  const expiresAt = new Date(now.getTime() + SESSION_DURATION_HOURS * 60 * 60 * 1000);
   await database.insert(sessions).values({
     id: randomUUID(),
     userId,
     tokenHash,
     createdAt: now,
-    expiresAt,
+    expiresAt: sessionExpiresAt(now),
     revokedAt: null,
   });
 
@@ -93,13 +92,12 @@ export async function loginUser(email: string, password: string): Promise<LoginR
   const sessionToken = `${randomUUID()}${randomUUID()}`;
   const tokenHash = await bcrypt.hash(sessionToken, BCRYPT_ROUNDS);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_DURATION_HOURS * 60 * 60 * 1000);
   await database.insert(sessions).values({
     id: randomUUID(),
     userId: user.id,
     tokenHash,
     createdAt: now,
-    expiresAt,
+    expiresAt: sessionExpiresAt(now),
     revokedAt: null,
   });
 

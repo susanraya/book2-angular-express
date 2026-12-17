@@ -91,6 +91,21 @@
           "email",
           "password"
         ]
+      },
+      "LogoutOut": {
+        "type": "object",
+        "properties": {
+          "loggedOut": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The session token was revoked"
+          }
+        },
+        "required": [
+          "loggedOut"
+        ]
       }
     },
     "parameters": {}
@@ -196,14 +211,21 @@
         "summary": "Revoke the current session token server-side so it can no longer be used.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "Session revoked",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/LogoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session is invalid, revoked or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }

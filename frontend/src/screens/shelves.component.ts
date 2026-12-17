@@ -3,6 +3,8 @@
 import { Component, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
+import { api } from "@/api/client";
+import { clearSessionToken } from "@/lib/api";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -407,7 +409,14 @@ export default class Screen extends ScreenBase {
     }, 800);
   }
 
-  signOut() {
+  async signOut() {
+    try {
+      await api.POST("/auth/logout");
+    } catch {
+      // The session is ended locally either way: no one using this device reaches the
+      // account again, even if the server could not be told.
+    }
+    clearSessionToken();
     this.navigate("sign-in");
   }
 }

@@ -158,6 +158,13 @@ export interface components {
             email: string;
             password: string;
         };
+        LogoutOut: {
+            /**
+             * @description The session token was revoked
+             * @enum {boolean}
+             */
+            loggedOut: true;
+        };
     };
     responses: never;
     parameters: never;
@@ -260,15 +267,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description Session revoked */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["LogoutOut"];
+                };
+            };
+            /** @description Session is invalid, revoked or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
