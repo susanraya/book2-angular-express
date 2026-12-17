@@ -6,11 +6,15 @@
  * Every handler is a stub returning a placeholder. The shape comes from the approved
  * API spec; the behaviour does not exist yet.
  */
-import { Router } from "express";
+import { randomUUID } from "node:crypto";
+
+import { eq } from "drizzle-orm";
+import { Router, type Request } from "express";
 
 import { RegisterIn, RegisterOut, LoginIn, LoginOut, LogoutOut, ErrorOut } from "../api-models.js";
 import { loginUser, registerUser } from "../auth/service.js";
 import { bearerToken, requireSession, revokeSession } from "../auth/session.js";
+import { db } from "../db.js";
 import {
   EMAIL_ALREADY_IN_USE,
   SESSION_INVALID,
@@ -18,7 +22,13 @@ import {
   VALIDATION_ERROR,
 } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
+import { shelves } from "../schema.js";
 import { notImplemented } from "../stubs.js";
+
+/** The user id `requireSession` attached to a request whose session was validated. */
+function sessionUserId(req: Request): string {
+  return (req as Request & { userId: string }).userId;
+}
 
 export const router = Router();
 
@@ -57,9 +67,11 @@ router.post("/auth/register", async (req, res) => {
 
   const result = await registerUser(parsed.data.email, parsed.data.password);
   if (!result.ok) {
-    res
-      .status(result.error.status)
-      .json({ error: result.error.error, message: result.error.message });
+    // Spoken to the caller as "already in use" (what AC-002 promises), distinct from the
+    // error's own internal wording used elsewhere (e.g. the OpenAPI description).
+    const message =
+      result.error === EMAIL_ALREADY_IN_USE ? "That email is already in use" : result.error.message;
+    res.status(result.error.status).json({ error: result.error.error, message });
     return;
   }
 
@@ -154,8 +166,20 @@ registry.registerPath({
   summary: "List the authenticated user's own shelves. Empty array when none exist.",
   responses: stubResponses,
 });
-router.get("/shelves", requireSession, (_req, res) => {
-  res.json(notImplemented("GET /shelves"));
+router.get("/shelves", requireSession, async (req, res) => {
+  const database = await db();
+  const rows = await database
+    .select({ id: shelves.id, name: shelves.name, createdAt: shelves.createdAt })
+    .from(shelves)
+    .where(eq(shelves.userId, sessionUserId(req)));
+
+  res.status(200).json(
+    rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      createdAt: row.createdAt.toISOString(),
+    })),
+  );
 });
 
 /** Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation. */
@@ -167,8 +191,21 @@ registry.registerPath({
     "Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation.",
   responses: stubResponses,
 });
-router.post("/shelves", requireSession, (_req, res) => {
-  res.json(notImplemented("POST /shelves"));
+router.post("/shelves", requireSession, async (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  if (!name || name.length > 100) {
+    res
+      .status(VALIDATION_ERROR.status)
+      .json({ error: VALIDATION_ERROR.error, message: "name must be 1-100 characters" });
+    return;
+  }
+
+  const database = await db();
+  const id = randomUUID();
+  const createdAt = new Date();
+  await database.insert(shelves).values({ id, userId: sessionUserId(req), name, createdAt });
+
+  res.status(200).json({ id, name, createdAt: createdAt.toISOString() });
 });
 
 /** Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found. */

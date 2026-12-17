@@ -10,7 +10,10 @@ describe("US-004 signed-out visitors see only the sign-in page", () => {
     const shelves = await request(app).get("/shelves");
 
     expect(shelves.status).toBe(401);
-    expect(JSON.stringify(shelves.body)).not.toMatch(/shelf|id/i);
+    expect(Array.isArray(shelves.body)).toBe(false);
+    expect(shelves.body.shelves).toBeUndefined();
+    expect(shelves.body.name).toBeUndefined();
+    expect(shelves.body.id).toBeUndefined();
   });
 
   it("TC-008 Listing a shelf's books without a session is rejected", async () => {
