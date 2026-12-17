@@ -1,0 +1,413 @@
+// @ts-nocheck -- generated from the approved design under its plain-JavaScript contract; not hand-written TypeScript.
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { Component, signal, computed } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+
+import { ScreenBase } from "@/lib/screen-base";
+import { UI_KIT } from "@/lib/ui";
+const template = `
+<style>
+  @keyframes b2RowIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .b2-row { animation: b2RowIn 360ms cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+  .b2-fade { animation: b2RowIn 200ms cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+  @media (prefers-reduced-motion: reduce) { .b2-row, .b2-fade { animation: none; } }
+</style>
+
+<div class="min-h-full w-full" [style.background-color]="brand.backgroundColor" [style.color]="brand.accentColor"
+     [style.font-family]="brand.fontBody" [style.font-variant-numeric]="'tabular-nums'">
+  <div class="mx-auto w-full max-w-[760px] px-[16px] pb-[36px] pt-[21px]">
+
+    <nav aria-label="Breadcrumb" class="mb-[12px]">
+      <ol class="flex items-center gap-[7px] text-[15px]">
+        <li>
+          <button type="button" uiButton variant="ghost" size="sm" (click)="navigate('shelves')">
+            <ui-icon name="ArrowLeft" class="h-4 w-4" aria-hidden="true"></ui-icon>
+            My shelves
+          </button>
+        </li>
+        <li aria-hidden="true" class="flex" [style.color]="muted"><ui-icon name="ChevronRight" class="h-4 w-4"></ui-icon></li>
+        <li aria-current="page" class="truncate" [style.color]="muted">{{ shelfName() }}</li>
+      </ol>
+    </nav>
+
+    <header class="mb-[21px]">
+      <h1 class="text-[30px] font-semibold leading-tight tracking-tight">{{ shelfName() }}</h1>
+      <p class="mt-[7px] text-[15px]" [style.color]="muted">
+        Newest first. {{ total() }} of {{ maxBooks }} books, {{ freeSlots() }} slots free.
+      </p>
+      <div class="mt-[12px] flex items-center gap-[12px]">
+        <div class="h-[10px] flex-1 overflow-hidden" [style.border-radius]="'99px'" [style.background-color]="soft"
+             role="img" [attr.aria-label]="'Shelf capacity: ' + total() + ' of ' + maxBooks + ' books used'">
+          <div class="h-full transition-all duration-[360ms] ease-[cubic-bezier(0.2,0.75,0.2,1)]"
+               [style.width]="fillPercent()" [style.border-radius]="'99px'" [style.background-color]="brand.primaryColor"></div>
+        </div>
+        <span class="text-[15px] font-semibold">{{ isFull() ? 'Shelf full' : freeSlots() + ' free' }}</span>
+      </div>
+    </header>
+
+    <div aria-live="polite" class="mb-[16px]">
+      @if (notice(); as n) {
+        <div class="b2-fade flex flex-wrap items-center gap-[12px] px-[21px] py-[12px] text-[15px]"
+             [style.border]="'1px solid ' + line" [style.border-radius]="'99px'" [style.background-color]="glass">
+          <ui-icon [name]="n.kind === 'success' ? 'CheckCircle' : 'AlertCircle'" class="h-4 w-4 shrink-0" aria-hidden="true"></ui-icon>
+          <span class="min-w-0 flex-1">{{ n.text }}</span>
+          @if (n.action === 'refresh') {
+            <button type="button" uiButton variant="secondary" size="sm" (click)="refresh()">Refresh shelf</button>
+          }
+          <button type="button" uiButton variant="ghost" size="sm" aria-label="Dismiss this message" (click)="notice.set(null)">
+            <ui-icon name="X" class="h-4 w-4" aria-hidden="true"></ui-icon>
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (isFull()) {
+      <section class="b2-fade mb-[21px] px-[21px] py-[21px]" role="status"
+               [style.border]="'1px solid ' + line" [style.border-radius]="'50px'"
+               [style.background-color]="soft" [style.box-shadow]="shadow">
+        <h2 class="flex items-center gap-[7px] text-[16px] font-semibold">
+          <ui-icon name="AlertCircle" class="h-4 w-4" aria-hidden="true"></ui-icon>
+          This shelf is full
+        </h2>
+        <p class="mt-[7px] max-w-[60ch] text-[15px]" [style.color]="muted">
+          {{ shelfName() }} holds {{ maxBooks }} of {{ maxBooks }} books, the limit set for every shelf in book2 angular express.
+          Delete a book below to free a slot, or start the next book on another shelf.
+        </p>
+        <div class="mt-[16px]">
+          <button type="button" uiButton variant="secondary" (click)="navigate('shelves')">Pick another shelf</button>
+        </div>
+      </section>
+    } @else {
+      <section class="mb-[21px] px-[21px] py-[21px]"
+               [style.border]="'1px solid ' + line" [style.border-radius]="'50px'"
+               [style.background-color]="glass" [style.box-shadow]="shadow">
+        <h2 class="text-[16px] font-semibold">Add a book</h2>
+        <p class="mt-[7px] text-[15px]" [style.color]="muted">Title and author are both required. A new book goes to the top of the shelf as unread.</p>
+        <form class="mt-[16px] grid gap-[12px] sm:grid-cols-2" (ngSubmit)="addBook()">
+          <div>
+            <label uiLabel for="bookTitle" class="text-[15px]">Title</label>
+            <input uiInput id="bookTitle" name="bookTitle" class="mt-[7px] w-full text-[16px]" [(ngModel)]="newTitle"
+                   autocomplete="off" [attr.aria-invalid]="titleError() ? 'true' : null"
+                   [attr.aria-describedby]="titleError() ? 'bookTitleError' : null">
+            @if (titleError()) {
+              <p id="bookTitleError" class="mt-[7px] flex items-center gap-[7px] text-[15px] font-medium">
+                <ui-icon name="AlertCircle" class="h-4 w-4" aria-hidden="true"></ui-icon>{{ titleError() }}
+              </p>
+            }
+          </div>
+          <div>
+            <label uiLabel for="bookAuthor" class="text-[15px]">Author</label>
+            <input uiInput id="bookAuthor" name="bookAuthor" class="mt-[7px] w-full text-[16px]" [(ngModel)]="newAuthor"
+                   autocomplete="off" [attr.aria-invalid]="authorError() ? 'true' : null"
+                   [attr.aria-describedby]="authorError() ? 'bookAuthorError' : null">
+            @if (authorError()) {
+              <p id="bookAuthorError" class="mt-[7px] flex items-center gap-[7px] text-[15px] font-medium">
+                <ui-icon name="AlertCircle" class="h-4 w-4" aria-hidden="true"></ui-icon>{{ authorError() }}
+              </p>
+            }
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-[12px] sm:col-span-2">
+            <p class="text-[15px]" [style.color]="muted">{{ freeSlots() }} of {{ maxBooks }} slots free on this shelf</p>
+            <button type="submit" uiButton>
+              <ui-icon name="Plus" class="h-4 w-4" aria-hidden="true"></ui-icon>
+              Add to shelf
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    <hr uiSeparator class="my-[21px]" [style.border-color]="line">
+
+    <h2 class="text-[16px] font-semibold">Books on this shelf</h2>
+
+    <div class="mt-[12px] mb-[16px] flex flex-col gap-[12px] sm:flex-row sm:items-end sm:justify-between">
+      <div class="w-full sm:max-w-[300px]">
+        <label uiLabel for="shelfSearch" class="text-[15px]">Search this shelf</label>
+        <input uiInput id="shelfSearch" name="shelfSearch" type="search" class="mt-[7px] w-full text-[16px]"
+               placeholder="Title or author" [(ngModel)]="query">
+      </div>
+      <button type="button" uiButton variant="ghost" size="sm" (click)="refresh()" [disabled]="loading()">
+        <ui-icon name="Clock" class="h-4 w-4" aria-hidden="true"></ui-icon>
+        {{ loading() ? 'Loading books' : 'Refresh shelf' }}
+      </button>
+    </div>
+
+    <ui-tabs class="mb-[16px] block" [tabs]="tabs()" [(value)]="tab"></ui-tabs>
+
+    @if (loading()) {
+      <ul class="space-y-[7px]">
+        @for (s of skeletons; track s) {
+          <li class="animate-pulse px-[21px] py-[21px]" [style.border]="'1px solid ' + line"
+              [style.border-radius]="'50px'" [style.background-color]="soft">
+            <span class="sr-only">Loading books</span>
+            <div class="h-[16px] w-[180px]" [style.border-radius]="'99px'" [style.background-color]="line"></div>
+            <div class="mt-[12px] h-[12px] w-[120px]" [style.border-radius]="'99px'" [style.background-color]="line"></div>
+          </li>
+        }
+      </ul>
+    } @else if (visible().length === 0) {
+      @if (books().length === 0) {
+        <ui-empty title="This shelf has no books yet"
+                  description="Add the first one with its title and author. It lands at the top of the list, marked unread.">
+          <button type="button" uiButton (click)="focusTitle()">
+            <ui-icon name="Plus" class="h-4 w-4" aria-hidden="true"></ui-icon>
+            Add the first book
+          </button>
+        </ui-empty>
+      } @else {
+        <ui-empty title="No book here matches that"
+                  [description]="'Nothing on ' + shelfName() + ' matches your search and filter. Older books on this shelf are not loaded yet.'">
+          <button type="button" uiButton variant="secondary" (click)="clearFilters()">Clear search and filter</button>
+        </ui-empty>
+      }
+    } @else {
+      <ul class="space-y-[7px]" (keydown.escape)="dismissRow()">
+        @for (b of visible(); track b.id) {
+          <li class="b2-row px-[21px] py-[16px]" [style.border]="'1px solid ' + line"
+              [style.border-radius]="'50px'" [style.background-color]="glass" [style.box-shadow]="shadow">
+
+            @if (editingId() === b.id) {
+              <form class="grid gap-[12px] sm:grid-cols-2" (ngSubmit)="saveEdit(b)">
+                <div>
+                  <label uiLabel for="editTitle" class="text-[15px]">Title</label>
+                  <input uiInput id="editTitle" name="editTitle" class="mt-[7px] w-full text-[16px]" [(ngModel)]="editTitle" autocomplete="off">
+                </div>
+                <div>
+                  <label uiLabel for="editAuthor" class="text-[15px]">Author</label>
+                  <input uiInput id="editAuthor" name="editAuthor" class="mt-[7px] w-full text-[16px]" [(ngModel)]="editAuthor" autocomplete="off">
+                </div>
+                @if (editError()) {
+                  <p class="flex items-center gap-[7px] text-[15px] font-medium sm:col-span-2">
+                    <ui-icon name="AlertCircle" class="h-4 w-4" aria-hidden="true"></ui-icon>{{ editError() }}
+                  </p>
+                }
+                <div class="flex flex-wrap gap-[7px] sm:col-span-2">
+                  <button type="submit" uiButton size="sm">Save changes</button>
+                  <button type="button" uiButton variant="ghost" size="sm" (click)="cancelEdit()">Cancel</button>
+                </div>
+              </form>
+            } @else {
+              <div class="flex flex-col gap-[12px] sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                  <p class="truncate text-[16px] font-semibold">{{ b.title }}</p>
+                  <p class="mt-[7px] text-[15px]" [style.color]="muted">{{ b.author }}, added {{ b.added }}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-[7px]">
+                  @if (b.missing) {
+                    <span uiBadge variant="secondary">
+                      <ui-icon name="AlertCircle" class="h-4 w-4" aria-hidden="true"></ui-icon>
+                      Not found
+                    </span>
+                  } @else if (b.is_read) {
+                    <span uiBadge variant="success">
+                      <ui-icon name="Check" class="h-4 w-4" aria-hidden="true"></ui-icon>
+                      Read
+                    </span>
+                  } @else {
+                    <span uiBadge variant="secondary">Unread</span>
+                  }
+                  <button type="button" uiButton variant="secondary" size="sm" (click)="toggleRead(b)">
+                    {{ b.is_read ? 'Mark unread' : 'Mark read' }}
+                  </button>
+                  <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Edit ' + b.title" (click)="startEdit(b)">
+                    <ui-icon name="Edit" class="h-4 w-4" aria-hidden="true"></ui-icon>
+                    Edit
+                  </button>
+                  <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Delete ' + b.title" (click)="askDelete(b)">
+                    <ui-icon name="Trash" class="h-4 w-4" aria-hidden="true"></ui-icon>
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              @if (confirmId() === b.id) {
+                <div class="b2-fade mt-[12px] flex flex-wrap items-center justify-between gap-[12px] px-[16px] py-[12px]"
+                     role="alertdialog" [attr.aria-label]="'Confirm deleting ' + b.title"
+                     [style.border]="'1px solid ' + line" [style.border-radius]="'99px'" [style.background-color]="soft">
+                  <p class="text-[15px]">Delete {{ b.title }} from this shelf? It cannot be brought back.</p>
+                  <span class="flex gap-[7px]">
+                    <button type="button" uiButton variant="ghost" size="sm" (click)="confirmId.set(null)">Keep it</button>
+                    <button type="button" uiButton variant="destructive" size="sm" (click)="deleteBook(b)">Delete book</button>
+                  </span>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+
+      <p class="mt-[16px] text-[15px]" [style.color]="muted">
+        Showing the {{ visible().length }} newest of {{ total() }} books. The {{ maxBooks }}-book limit per shelf is set by whoever runs this copy of book2 angular express.
+      </p>
+    }
+  </div>
+</div>
+`;
+
+@Component({
+  selector: "app-shelf-detail-screen",
+  imports: [...UI_KIT, FormsModule],
+  template,
+})
+export default class Screen extends ScreenBase {
+  maxBooks = 50;
+  olderCount = 41;
+  skeletons = [1, 2, 3, 4];
+
+  shelfName = signal('Read in 2026');
+  books = signal([
+    { id: 'bk_9142', title: 'The Bee Sting', author: 'Paul Murray', is_read: false, added: '17 Dec 2026', stale: false, missing: false },
+    { id: 'bk_9138', title: 'Orbital', author: 'Samantha Harvey', is_read: true, added: '15 Dec 2026', stale: false, missing: false },
+    { id: 'bk_9131', title: 'Lonesome Dove', author: 'Larry McMurtry', is_read: false, added: '14 Dec 2026', stale: false, missing: false },
+    { id: 'bk_9127', title: 'Piranesi', author: 'Susanna Clarke', is_read: true, added: '11 Dec 2026', stale: false, missing: false },
+    { id: 'bk_9120', title: 'The Vegetarian', author: 'Han Kang', is_read: true, added: '9 Dec 2026', stale: false, missing: false },
+    { id: 'bk_9114', title: 'Pachinko', author: 'Min Jin Lee', is_read: false, added: '6 Dec 2026', stale: true, missing: false },
+    { id: 'bk_9109', title: 'Chess Story', author: 'Stefan Zweig', is_read: true, added: '30 Nov 2026', stale: false, missing: false },
+    { id: 'bk_9103', title: 'Small Things Like These', author: 'Claire Keegan', is_read: false, added: '28 Nov 2026', stale: false, missing: false }
+  ]);
+
+  query = signal('');
+  tab = signal('all');
+  newTitle = signal('');
+  newAuthor = signal('');
+  titleError = signal('');
+  authorError = signal('');
+  editingId = signal(null);
+  editTitle = signal('');
+  editAuthor = signal('');
+  editError = signal('');
+  confirmId = signal(null);
+  notice = signal(null);
+  loading = signal(false);
+
+  get muted() { return this.brand.neutralColor; }
+  get line() { return 'color-mix(in srgb, ' + this.brand.primaryColor + ' 14%, transparent)'; }
+  get soft() { return 'color-mix(in srgb, ' + this.brand.primaryColor + ' 7%, transparent)'; }
+  get glass() { return 'rgba(255, 255, 255, 0.62)'; }
+  get shadow() { return 'rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset'; }
+
+  total = computed(() => this.books().length + this.olderCount);
+  freeSlots = computed(() => Math.max(0, this.maxBooks - this.total()));
+  isFull = computed(() => this.total() >= this.maxBooks);
+  fillPercent = computed(() => Math.min(100, Math.round((this.total() / this.maxBooks) * 100)) + '%');
+  readCount = computed(() => this.books().filter((b) => b.is_read).length);
+
+  tabs = computed(() => [
+    { value: 'all', key: 'all', label: 'All ' + this.books().length },
+    { value: 'unread', key: 'unread', label: 'Unread ' + (this.books().length - this.readCount()) },
+    { value: 'read', key: 'read', label: 'Read ' + this.readCount() }
+  ]);
+
+  visible = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    const t = this.tab();
+    return this.books().filter((b) => {
+      if (t === 'read' && !b.is_read) return false;
+      if (t === 'unread' && b.is_read) return false;
+      if (!q) return true;
+      return (b.title + ' ' + b.author).toLowerCase().indexOf(q) > -1;
+    });
+  });
+
+  clearFilters() {
+    this.query.set('');
+    this.tab.set('all');
+  }
+
+  focusTitle() {
+    const el = document.getElementById('bookTitle');
+    if (el) el.focus();
+  }
+
+  dismissRow() {
+    this.confirmId.set(null);
+    this.editingId.set(null);
+    this.editError.set('');
+  }
+
+  addBook() {
+    const t = this.newTitle().trim();
+    const a = this.newAuthor().trim();
+    this.titleError.set(t ? '' : 'Enter the book title.');
+    this.authorError.set(a ? '' : 'Enter the author.');
+    if (!t || !a) {
+      this.notice.set({ kind: 'error', text: 'Nothing added. A book needs both a title and an author.', action: null });
+      return;
+    }
+    if (this.isFull()) {
+      this.notice.set({ kind: 'error', text: this.shelfName() + ' is full at ' + this.maxBooks + ' books. Delete one to free a slot.', action: null });
+      return;
+    }
+    const book = { id: 'bk_' + Date.now(), title: t, author: a, is_read: false, added: 'just now', stale: false, missing: false };
+    this.books.set([book].concat(this.books()));
+    this.newTitle.set('');
+    this.newAuthor.set('');
+    this.titleError.set('');
+    this.authorError.set('');
+    this.clearFilters();
+    this.notice.set({ kind: 'success', text: 'Added ' + t + ' to ' + this.shelfName() + ', marked unread.', action: null });
+  }
+
+  toggleRead(b) {
+    this.books.set(this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { is_read: !x.is_read }) : x)));
+    this.notice.set({ kind: 'success', text: b.title + (b.is_read ? ' is back on the unread pile.' : ' is marked read.'), action: null });
+  }
+
+  startEdit(b) {
+    this.confirmId.set(null);
+    this.editError.set('');
+    this.editingId.set(b.id);
+    this.editTitle.set(b.title);
+    this.editAuthor.set(b.author);
+  }
+
+  cancelEdit() {
+    this.editingId.set(null);
+    this.editError.set('');
+  }
+
+  saveEdit(b) {
+    const t = this.editTitle().trim();
+    const a = this.editAuthor().trim();
+    if (!t || !a) {
+      this.editError.set('Both a title and an author are required. Your changes are still here.');
+      return;
+    }
+    this.books.set(this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { title: t, author: a }) : x)));
+    this.editingId.set(null);
+    this.editError.set('');
+    this.notice.set({ kind: 'success', text: 'Saved ' + t + ' by ' + a + '.', action: null });
+  }
+
+  askDelete(b) {
+    this.editingId.set(null);
+    this.confirmId.set(b.id);
+  }
+
+  deleteBook(b) {
+    this.confirmId.set(null);
+    if (b.stale) {
+      this.books.set(this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { missing: true }) : x)));
+      this.notice.set({
+        kind: 'error',
+        text: b.title + ' was not found. It is no longer on this shelf, so nothing was deleted. Refresh to see the shelf as it stands now.',
+        action: 'refresh'
+      });
+      return;
+    }
+    this.books.set(this.books().filter((x) => x.id !== b.id));
+    this.notice.set({ kind: 'success', text: 'Deleted ' + b.title + '. ' + (this.freeSlots()) + ' slots free on this shelf.', action: null });
+  }
+
+  refresh() {
+    if (this.loading()) return;
+    this.loading.set(true);
+    this.notice.set(null);
+    setTimeout(() => {
+      this.books.set(this.books().filter((x) => !x.missing));
+      this.loading.set(false);
+      this.notice.set({ kind: 'success', text: 'Shelf reloaded. You are seeing the newest books saved to your account.', action: null });
+    }, 650);
+  }
+}
