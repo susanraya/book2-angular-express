@@ -9,22 +9,22 @@ Built from recorded links, not written by a model: requirement key → plan item
 <!-- sdlc:auto:start matrix -->
 | Requirement | Epic | Title | Plan items | Sprint | Design | Code | Commits | Ticket | Test step | Tests | Result | AC tests | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| US-001 | EPIC-001 | Self-register with email and password | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-002 | EPIC-001 | Sign in to an existing account | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-003 | EPIC-001 | Sign out and end the session | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-004 | EPIC-001 | Signed-out visitors see only the sign-in page | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
-| US-005 | EPIC-001 | No password recovery when a password is forgotten | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
-| US-006 | EPIC-002 | Create a shelf | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-007 | EPIC-002 | View my list of shelves | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-008 | EPIC-002 | Rename a shelf | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-009 | EPIC-002 | Delete a shelf and its books | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
-| US-010 | EPIC-003 | Add a book to a shelf | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-011 | EPIC-003 | Shelf-full limit enforced when adding books | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
-| US-012 | EPIC-003 | View a shelf's books newest-first | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-013 | EPIC-003 | Edit a book's title and author | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-014 | EPIC-003 | Mark a book read or unread | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-015 | EPIC-003 | Delete a book | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
-| US-016 | EPIC-004 | Another user's shelf or book returns not found | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-017 | EPIC-005 | Responsive web application backed by PostgreSQL | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-018 | EPIC-005 | Free app with no payments | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-001 | EPIC-001 | Self-register with email and password | US-001 | 1 | POST /auth/register, api, db, sessions, users | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-002 | EPIC-001 | Sign in to an existing account | US-002 | 1 | POST /auth/login, api, db, sessions, users | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-003 | EPIC-001 | Sign out and end the session | US-003 | 1 | POST /auth/logout, api, db, sessions | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-004 | EPIC-001 | Signed-out visitors see only the sign-in page | US-004 | 1 | web | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-005 | EPIC-001 | No password recovery when a password is forgotten | US-005 | 1 | web | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-006 | EPIC-002 | Create a shelf | US-006 | 2 | POST /shelves, api, db, shelves | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-007 | EPIC-002 | View my list of shelves | US-007 | 2 | GET /shelves, api, shelves, web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-008 | EPIC-002 | Rename a shelf | US-008 | 2 | PATCH /shelves/:id, api, db, shelves | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-009 | EPIC-002 | Delete a shelf and its books | US-009 | 2 | DELETE /shelves/:id, api, books, db, shelves | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-010 | EPIC-003 | Add a book to a shelf | US-010 | 3 | POST /shelves/:id/books, api, books, db, shelves | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-011 | EPIC-003 | Shelf-full limit enforced when adding books | US-011 | 3 | POST /shelves/:id/books, api, books, shelves | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-012 | EPIC-003 | View a shelf's books newest-first | US-012 | 3 | GET /shelves/:id/books, api, books, web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-013 | EPIC-003 | Edit a book's title and author | US-013 | 3 | PATCH /books/:id, api, books, db | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-014 | EPIC-003 | Mark a book read or unread | US-014 | 3 | PATCH /books/:id, api, books | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-015 | EPIC-003 | Delete a book | US-015 | 3 | DELETE /books/:id, api, books | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-016 | EPIC-004 | Another user's shelf or book returns not found | US-016 | 3 | DELETE /books/:id, DELETE /shelves/:id, GET /shelves, GET /shelves/:id/books, PATCH /books/:id, PATCH /shelves/:id, POST /shelves/:id/books, api, books, db, shelves | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-017 | EPIC-005 | Responsive web application backed by PostgreSQL | US-017 | 4 | books, db, shelves, web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-018 | EPIC-005 | Free app with no payments | US-018 | 4 | web | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
 <!-- sdlc:auto:end matrix -->
