@@ -28,6 +28,23 @@ export const RegisterOut = z
   .openapi("RegisterOut");
 export type RegisterOut = z.infer<typeof RegisterOut>;
 
+/** Body of POST /auth/login: the email and password to verify. */
+export const LoginIn = z
+  .object({
+    email: z.string().min(1, "email is required").email("email is invalid"),
+    password: z.string().min(1, "password is required"),
+  })
+  .openapi("LoginIn");
+export type LoginIn = z.infer<typeof LoginIn>;
+
+/** Response of POST /auth/login: the opaque token for the session just opened. */
+export const LoginOut = z
+  .object({
+    sessionToken: z.string().openapi({ description: "Opaque token for the session just opened" }),
+  })
+  .openapi("LoginOut");
+export type LoginOut = z.infer<typeof LoginOut>;
+
 /** The one shape every error response takes, whatever the status code. */
 export const ErrorOut = z
   .object({

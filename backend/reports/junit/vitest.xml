@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuites name="vitest tests" tests="15" failures="1" errors="0" time="18.716">
-    <testsuite name="tests/database.test.ts" timestamp="2026-12-17T20:26:46.424Z" hostname="6c9b8f52c1df" tests="3" failures="0" errors="0" skipped="0" time="0.003017916">
-        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; drops the driver part the platform writes" time="0.00118">
+<testsuites name="vitest tests" tests="24" failures="2" errors="0" time="27.632">
+    <testsuite name="tests/database.test.ts" timestamp="2026-12-17T20:40:39.602Z" hostname="bc045f44b015" tests="3" failures="0" errors="0" skipped="0" time="0.003268208">
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; drops the driver part the platform writes" time="0.001264958">
         </testcase>
-        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; refuses to guess when no database is set" time="0.000569">
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; refuses to guess when no database is set" time="0.000617083">
         </testcase>
-        <testcase classname="tests/database.test.ts" name="createStatements &gt; creates only tables that do not exist yet" time="0.000439584">
-        </testcase>
-    </testsuite>
-    <testsuite name="tests/health.test.ts" timestamp="2026-12-17T20:26:46.430Z" hostname="6c9b8f52c1df" tests="1" failures="0" errors="0" skipped="0" time="0.018183917">
-        <testcase classname="tests/health.test.ts" name="health &gt; reports ok" time="0.017399875">
+        <testcase classname="tests/database.test.ts" name="createStatements &gt; creates only tables that do not exist yet" time="0.00051325">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/auth-register.test.ts" timestamp="2026-12-17T20:26:46.431Z" hostname="6c9b8f52c1df" tests="5" failures="1" errors="0" skipped="0" time="6.234119378">
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-015 register with a well-formed email and password succeeds" time="5.98476092">
+    <testsuite name="tests/health.test.ts" timestamp="2026-12-17T20:40:39.606Z" hostname="bc045f44b015" tests="1" failures="0" errors="0" skipped="0" time="0.0196745">
+        <testcase classname="tests/health.test.ts" name="health &gt; reports ok" time="0.018894291">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/integration/auth-register.test.ts" timestamp="2026-12-17T20:40:39.607Z" hostname="bc045f44b015" tests="5" failures="1" errors="0" skipped="0" time="4.036079627">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-015 register with a well-formed email and password succeeds" time="3.823858335">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-017 register with an already-used email is rejected" time="0.206620083">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-017 register with an already-used email is rejected" time="0.186776375">
             <failure message="expected &apos;That email already has an account&apos; to match /already in use/i" type="AssertionError">
 AssertionError: expected &apos;That email already has an account&apos; to match /already in use/i
 
@@ -32,29 +32,70 @@ AssertionError: expected &apos;That email already has an account&apos; to match 
  ❯ tests/integration/auth-register.test.ts:40:33
             </failure>
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-019 register with a malformed email is rejected" time="0.016491291">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-019 register with a malformed email is rejected" time="0.00758775">
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-020 register with a missing email is rejected" time="0.013463792">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-020 register with a missing email is rejected" time="0.007747167">
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-021 register with an empty password is rejected" time="0.00815375">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-021 register with an empty password is rejected" time="0.007432375">
         </testcase>
     </testsuite>
-    <testsuite name="src/auth/service.test.ts" timestamp="2026-12-17T20:26:46.435Z" hostname="6c9b8f52c1df" tests="6" failures="0" errors="0" skipped="0" time="4.541300793">
-        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac001 creates an account, hashes the password, and signs in" time="4.264062167">
+    <testsuite name="tests/integration/auth.integration.test.ts" timestamp="2026-12-17T20:40:39.615Z" hostname="bc045f44b015" tests="3" failures="1" errors="0" skipped="0" time="6.193446795">
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-001 Login with correct email and password returns a session token" time="5.536054753">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+            <failure message="expected false to be true // Object.is equality" type="AssertionError">
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/integration/auth.integration.test.ts:31:41
+            </failure>
+        </testcase>
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-003 Login with wrong password is rejected with a generic message" time="0.226105125">
+        </testcase>
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-004 Login with an unregistered email returns the same generic message" time="0.42658675">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/auth.test.ts" timestamp="2026-12-17T20:40:39.620Z" hostname="bc045f44b015" tests="6" failures="0" errors="0" skipped="0" time="4.234283377">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in with the correct email and password and returns a session token" time="3.45789346">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects an email that already has an account, and creates no duplicate" time="0.1333325">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in regardless of the email&apos;s letter case" time="0.330250709">
         </testcase>
-        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects a duplicate email regardless of letter case" time="0.130770417">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects a correct email with a wrong password with a generic message" time="0.272176458">
         </testcase>
-        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a malformed email" time="0.004192209">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects an unregistered email with the same generic message as a wrong password" time="0.152893875">
         </testcase>
-        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a missing email" time="0.002127667">
+        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects a malformed email" time="0.008465875">
         </testcase>
-        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects an empty password" time="0.001680375">
+        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects an empty password" time="0.003688792">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/auth/service.test.ts" timestamp="2026-12-17T20:40:39.625Z" hostname="bc045f44b015" tests="6" failures="0" errors="0" skipped="0" time="3.929879002">
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac001 creates an account, hashes the password, and signs in" time="3.589675169">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects an email that already has an account, and creates no duplicate" time="0.175593666">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects a duplicate email regardless of letter case" time="0.151682166">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a malformed email" time="0.004691041">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a missing email" time="0.0027575">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects an empty password" time="0.002231">
         </testcase>
     </testsuite>
 </testsuites>

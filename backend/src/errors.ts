@@ -11,6 +11,12 @@ export const EMAIL_ALREADY_IN_USE = {
   message: "That email already has an account",
 } as const;
 
+export const SIGN_IN_FAILED = {
+  status: 401,
+  error: "sign_in_failed",
+  message: "Incorrect email or password",
+} as const;
+
 export const VALIDATION_ERROR = {
   status: 400,
   error: "validation_error",

@@ -1,4 +1,4 @@
-import { provideRouter } from "@angular/router";
+import { provideRouter, Router } from "@angular/router";
 import { TestBed } from "@angular/core/testing";
 import { vi } from "vitest";
 
@@ -115,6 +115,77 @@ describe("Sign in / register screen", () => {
     await fixture.whenStable();
 
     expect(component.errors().form).toBe("The request failed validation");
+    expect(component.session()).toBe("");
+  });
+
+  it("[AC-004] signs in with a correct email and password, stores the session token, and goes to shelves", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    const email = `reader.${crypto.randomUUID()}@example.com`;
+    const token = crypto.randomUUID();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, "navigateByUrl").mockResolvedValue(true);
+
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { sessionToken: token },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    component.email.set(email);
+    component.password.set("a-strong-password");
+    await component.submit();
+    await fixture.whenStable();
+
+    expect(api.POST).toHaveBeenCalledWith("/auth/login", {
+      body: { email, password: "a-strong-password" },
+    });
+    expect(getSessionToken()).toBe(token);
+    expect(component.session()).toBe(email);
+    expect(navigateSpy).toHaveBeenCalledWith("/shelves");
+  });
+
+  it("[AC-005] shows a single generic message on a wrong email or password, without signing in", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    await fixture.whenStable();
+
+    vi.mocked(api.POST).mockResolvedValue({
+      data: undefined,
+      error: { error: "invalid_credentials", message: "Incorrect email or password" },
+      response: { status: 401 } as Response,
+    });
+
+    component.email.set(`visitor.${crypto.randomUUID()}@example.com`);
+    component.password.set("a-wrong-password");
+    await component.submit();
+    await fixture.whenStable();
+
+    expect(component.errors().form).toBe(
+      "Email or password is not right. Check both and try again.",
+    );
+    expect(component.session()).toBe("");
+    expect(getSessionToken()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(
+      "Email or password is not right. Check both and try again.",
+    );
+  });
+
+  it("[AC-005] shows the same generic message when the request fails outright", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    await fixture.whenStable();
+
+    vi.mocked(api.POST).mockRejectedValue(new Error("network down"));
+
+    component.email.set(`visitor.${crypto.randomUUID()}@example.com`);
+    component.password.set("a-strong-password");
+    await component.submit();
+    await fixture.whenStable();
+
+    expect(component.errors().form).toBe(
+      "Email or password is not right. Check both and try again.",
+    );
     expect(component.session()).toBe("");
   });
 });

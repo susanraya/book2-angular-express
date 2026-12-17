@@ -149,6 +149,15 @@ export interface components {
             email: string;
             password: string;
         };
+        LoginOut: {
+            /** @description Opaque token for the session just opened */
+            sessionToken: string;
+        };
+        LoginIn: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -207,17 +216,37 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
         responses: {
-            /** @description Not implemented yet */
+            /** @description Signed in */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["LoginOut"];
+                };
+            };
+            /** @description The request failed validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Incorrect email or password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

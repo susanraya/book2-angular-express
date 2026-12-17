@@ -8,9 +8,9 @@
  */
 import { Router } from "express";
 
-import { RegisterIn, RegisterOut, ErrorOut } from "../api-models.js";
-import { registerUser } from "../auth/service.js";
-import { EMAIL_ALREADY_IN_USE, VALIDATION_ERROR } from "../errors.js";
+import { RegisterIn, RegisterOut, LoginIn, LoginOut, ErrorOut } from "../api-models.js";
+import { loginUser, registerUser } from "../auth/service.js";
+import { EMAIL_ALREADY_IN_USE, SIGN_IN_FAILED, VALIDATION_ERROR } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { notImplemented } from "../stubs.js";
 
@@ -72,10 +72,42 @@ registry.registerPath({
   operationId: "post_auth_login",
   summary:
     "Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: LoginIn } } },
+  },
+  responses: {
+    200: {
+      description: "Signed in",
+      content: { "application/json": { schema: LoginOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    401: {
+      description: SIGN_IN_FAILED.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/auth/login", (_req, res) => {
-  res.json(notImplemented("POST /auth/login"));
+router.post("/auth/login", async (req, res) => {
+  const parsed = LoginIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
+    return;
+  }
+
+  const result = await loginUser(parsed.data.email, parsed.data.password);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: LoginOut = { sessionToken: result.sessionToken };
+  res.status(200).json(body);
 });
 
 /** Revoke the current session token server-side so it can no longer be used. */

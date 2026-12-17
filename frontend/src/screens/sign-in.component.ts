@@ -292,20 +292,33 @@ export default class Screen extends ScreenBase {
       return;
     }
 
-    setTimeout(() => {
-      this.busy.set(false);
-      const known = this.accounts().includes(email);
+    await this.signIn(email, password);
+  }
 
-      if (!known) {
+  async signIn(email, password) {
+    try {
+      const { data, error } = await api.POST("/auth/login", {
+        body: { email, password },
+      });
+
+      if (error) {
         this.errors.set({ form: "Email or password is not right. Check both and try again." });
         return;
       }
-      this.session.set(email);
 
-      this.password.set("");
-      this.understands.set(false);
-      this.showPassword.set(false);
-    }, 700);
+      if (data) {
+        setSessionToken(data.sessionToken);
+        this.session.set(email);
+        this.password.set("");
+        this.understands.set(false);
+        this.showPassword.set(false);
+        this.navigate("shelves");
+      }
+    } catch {
+      this.errors.set({ form: "Email or password is not right. Check both and try again." });
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   async registerAccount(email, password) {
