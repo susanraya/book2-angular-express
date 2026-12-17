@@ -1,0 +1,146 @@
+/**
+ * Handlers for API.
+ *
+ * Endpoints the approved API spec declares without naming a component that owns them.
+ *
+ * Every handler is a stub returning a placeholder. The shape comes from the approved
+ * API spec; the behaviour does not exist yet.
+ */
+import { Router } from "express";
+
+import { registry, stubResponses } from "../openapi.js";
+import { notImplemented } from "../stubs.js";
+
+export const router = Router();
+
+/** Create an account with a well-formed email and non-empty password, then sign in. Rejects duplicate email (email already in use) and invalid input (validation message). */
+registry.registerPath({
+  method: "post",
+  path: "/auth/register",
+  operationId: "post_auth_register",
+  summary: "Create an account with a well-formed email and non-empty password, then sign in. Rejects duplicate email (email already in use) and invalid input (validation message).",
+  responses: stubResponses,
+});
+router.post("/auth/register", (_req, res) => {
+  res.json(notImplemented("POST /auth/register"));
+});
+
+/** Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message. */
+registry.registerPath({
+  method: "post",
+  path: "/auth/login",
+  operationId: "post_auth_login",
+  summary: "Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message.",
+  responses: stubResponses,
+});
+router.post("/auth/login", (_req, res) => {
+  res.json(notImplemented("POST /auth/login"));
+});
+
+/** Revoke the current session token server-side so it can no longer be used. */
+registry.registerPath({
+  method: "post",
+  path: "/auth/logout",
+  operationId: "post_auth_logout",
+  summary: "Revoke the current session token server-side so it can no longer be used.",
+  responses: stubResponses,
+});
+router.post("/auth/logout", (_req, res) => {
+  res.json(notImplemented("POST /auth/logout"));
+});
+
+/** List the authenticated user's own shelves. Empty array when none exist. */
+registry.registerPath({
+  method: "get",
+  path: "/shelves",
+  operationId: "get_shelves",
+  summary: "List the authenticated user's own shelves. Empty array when none exist.",
+  responses: stubResponses,
+});
+router.get("/shelves", (_req, res) => {
+  res.json(notImplemented("GET /shelves"));
+});
+
+/** Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation. */
+registry.registerPath({
+  method: "post",
+  path: "/shelves",
+  operationId: "post_shelves",
+  summary: "Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation.",
+  responses: stubResponses,
+});
+router.post("/shelves", (_req, res) => {
+  res.json(notImplemented("POST /shelves"));
+});
+
+/** Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found. */
+registry.registerPath({
+  method: "patch",
+  path: "/shelves/:id",
+  operationId: "patch_shelves_id",
+  summary: "Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.patch("/shelves/:id", (_req, res) => {
+  res.json(notImplemented("PATCH /shelves/:id"));
+});
+
+/** Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found. */
+registry.registerPath({
+  method: "delete",
+  path: "/shelves/:id",
+  operationId: "delete_shelves_id",
+  summary: "Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.delete("/shelves/:id", (_req, res) => {
+  res.json(notImplemented("DELETE /shelves/:id"));
+});
+
+/** List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found. */
+registry.registerPath({
+  method: "get",
+  path: "/shelves/:id/books",
+  operationId: "get_shelves_id_books",
+  summary: "List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.get("/shelves/:id/books", (_req, res) => {
+  res.json(notImplemented("GET /shelves/:id/books"));
+});
+
+/** Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found. */
+registry.registerPath({
+  method: "post",
+  path: "/shelves/:id/books",
+  operationId: "post_shelves_id_books",
+  summary: "Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.post("/shelves/:id/books", (_req, res) => {
+  res.json(notImplemented("POST /shelves/:id/books"));
+});
+
+/** Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found. */
+registry.registerPath({
+  method: "patch",
+  path: "/books/:id",
+  operationId: "patch_books_id",
+  summary: "Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found.",
+  responses: stubResponses,
+});
+router.patch("/books/:id", (_req, res) => {
+  res.json(notImplemented("PATCH /books/:id"));
+});
+
+/** Delete an owned book; other books on the shelf remain. Another user's book returns not found. */
+registry.registerPath({
+  method: "delete",
+  path: "/books/:id",
+  operationId: "delete_books_id",
+  summary: "Delete an owned book; other books on the shelf remain. Another user's book returns not found.",
+  responses: stubResponses,
+});
+router.delete("/books/:id", (_req, res) => {
+  res.json(notImplemented("DELETE /books/:id"));
+});
