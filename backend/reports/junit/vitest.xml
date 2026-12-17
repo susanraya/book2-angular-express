@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="42" failures="1" errors="0" time="75.134">
+    <testsuite name="tests/database.test.ts" timestamp="2026-12-17T22:09:36.292Z" hostname="f3feecafd066" tests="3" failures="0" errors="0" skipped="0" time="0.006264917">
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; drops the driver part the platform writes" time="0.0022595">
+        </testcase>
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; refuses to guess when no database is set" time="0.001131042">
+        </testcase>
+        <testcase classname="tests/database.test.ts" name="createStatements &gt; creates only tables that do not exist yet" time="0.001397208">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/health.test.ts" timestamp="2026-12-17T22:09:36.294Z" hostname="f3feecafd066" tests="1" failures="0" errors="0" skipped="0" time="0.022567917">
+        <testcase classname="tests/health.test.ts" name="health &gt; reports ok" time="0.021772">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/auth.test.ts" timestamp="2026-12-17T22:09:36.294Z" hostname="f3feecafd066" tests="6" failures="0" errors="0" skipped="0" time="7.606437087">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in with the correct email and password and returns a session token" time="6.703191711">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in regardless of the email&apos;s letter case" time="0.474000417">
+        </testcase>
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects a correct email with a wrong password with a generic message" time="0.258844125">
+        </testcase>
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects an unregistered email with the same generic message as a wrong password" time="0.153153417">
+        </testcase>
+        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects a malformed email" time="0.007363875">
+        </testcase>
+        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects an empty password" time="0.003859083">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/session-service.test.ts" timestamp="2026-12-17T22:09:36.296Z" hostname="f3feecafd066" tests="8" failures="0" errors="0" skipped="0" time="5.669925211">
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac006 accepts a freshly issued session token" time="4.560722503">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac007 rejects a missing token" time="0.008362041">
+        </testcase>
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac007 rejects an unknown token" time="0.009168209">
+        </testcase>
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac008 rejects a session past its idle expiry" time="0.172371333">
+        </testcase>
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac008 slides the idle expiry forward on each validated call" time="0.261666292">
+        </testcase>
+        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 revokes an active session so it is no longer accepted" time="0.269528792">
+        </testcase>
+        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 rejects a second revoke of an already-revoked token" time="0.374948625">
+        </testcase>
+        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 rejects revoking a missing token" time="0.0056495">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/integration/auth-register.test.ts" timestamp="2026-12-17T22:09:36.298Z" hostname="f3feecafd066" tests="5" failures="0" errors="0" skipped="0" time="4.632322169">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-015 register with a well-formed email and password succeeds" time="4.382625878">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-017 register with an already-used email is rejected" time="0.205989209">
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-019 register with a malformed email is rejected" time="0.019715208">
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-020 register with a missing email is rejected" time="0.009948833">
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-021 register with an empty password is rejected" time="0.009928291">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/integration/auth.integration.test.ts" timestamp="2026-12-17T22:09:36.300Z" hostname="f3feecafd066" tests="3" failures="0" errors="0" skipped="0" time="6.20362742">
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-001 Login with correct email and password returns a session token" time="5.432915086">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-003 Login with wrong password is rejected with a generic message" time="0.296221376">
+        </testcase>
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-004 Login with an unregistered email returns the same generic message" time="0.469477791">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/integration/logout.integration.test.ts" timestamp="2026-12-17T22:09:36.303Z" hostname="f3feecafd066" tests="4" failures="0" errors="0" skipped="1" time="8.009833963">
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-024 Logout revokes the session token" time="6.512274003">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-026 Logging out twice with the same token is rejected the second time" time="0.565864667">
+        </testcase>
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-027 Shelf and book endpoints reject a revoked session" time="0.918193667">
+        </testcase>
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-029 Idle session expiry invalidates the token" time="0">
+            <skipped/>
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/integration/us004-signed-out-visitors.test.ts" timestamp="2026-12-17T22:09:36.306Z" hostname="f3feecafd066" tests="4" failures="0" errors="0" skipped="0" time="7.12056967">
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-007 Listing shelves without a session is rejected" time="0.027075375">
+        </testcase>
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-008 Listing a shelf&apos;s books without a session is rejected" time="5.564419211">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-009 Creating a shelf without a session is rejected" time="0.629304125">
+        </testcase>
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-010 Reaching book content with an invalid token is rejected" time="0.887684375">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/integration/us005-no-password-recovery.test.ts" timestamp="2026-12-17T22:09:36.309Z" hostname="f3feecafd066" tests="2" failures="1" errors="0" skipped="0" time="3.845406126">
+        <testcase classname="tests/integration/us005-no-password-recovery.test.ts" name="US-005 no password recovery when a password is forgotten &gt; TC-032 Failed login returns only a generic message with no recovery hint" time="3.53602996">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+            <failure message="expected &apos;Incorrect email or password&apos; not to match /reset|recover|email/i" type="AssertionError">
+AssertionError: expected &apos;Incorrect email or password&apos; not to match /reset|recover|email/i
+
+- Expected: 
+/reset|recover|email/i
+
++ Received: 
+&quot;Incorrect email or password&quot;
+
+ ❯ tests/integration/us005-no-password-recovery.test.ts:33:36
+            </failure>
+        </testcase>
+        <testcase classname="tests/integration/us005-no-password-recovery.test.ts" name="US-005 no password recovery when a password is forgotten &gt; TC-034 No password-reset or forgot-password endpoint exists on the server" time="0.306939125">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/auth/service.test.ts" timestamp="2026-12-17T22:09:36.317Z" hostname="f3feecafd066" tests="6" failures="0" errors="0" skipped="0" time="5.464813335">
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac001 creates an account, hashes the password, and signs in" time="4.838002169">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects an email that already has an account, and creates no duplicate" time="0.331384958">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects a duplicate email regardless of letter case" time="0.249339625">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a malformed email" time="0.017932875">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a missing email" time="0.011574416">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects an empty password" time="0.008838">
+        </testcase>
+    </testsuite>
+</testsuites>

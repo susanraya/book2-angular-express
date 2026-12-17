@@ -1,0 +1,287 @@
+/**
+ * Handlers for API.
+ *
+ * Endpoints the approved API spec declares without naming a component that owns them.
+ *
+ * Every handler is a stub returning a placeholder. The shape comes from the approved
+ * API spec; the behaviour does not exist yet.
+ */
+import { randomUUID } from "node:crypto";
+
+import { eq } from "drizzle-orm";
+import { Router, type Request } from "express";
+
+import { RegisterIn, RegisterOut, LoginIn, LoginOut, LogoutOut, ErrorOut } from "../api-models.js";
+import { loginUser, registerUser } from "../auth/service.js";
+import { bearerToken, requireSession, revokeSession } from "../auth/session.js";
+import { db } from "../db.js";
+import {
+  EMAIL_ALREADY_IN_USE,
+  SESSION_INVALID,
+  SIGN_IN_FAILED,
+  VALIDATION_ERROR,
+} from "../errors.js";
+import { registry, stubResponses } from "../openapi.js";
+import { shelves } from "../schema.js";
+import { notImplemented } from "../stubs.js";
+
+/** The user id `requireSession` attached to a request whose session was validated. */
+function sessionUserId(req: Request): string {
+  return (req as Request & { userId: string }).userId;
+}
+
+export const router = Router();
+
+/** Create an account with a well-formed email and non-empty password, then sign in. Rejects duplicate email (email already in use) and invalid input (validation message). */
+registry.registerPath({
+  method: "post",
+  path: "/auth/register",
+  operationId: "post_auth_register",
+  summary:
+    "Create an account with a well-formed email and non-empty password, then sign in. Rejects duplicate email (email already in use) and invalid input (validation message).",
+  request: {
+    body: { content: { "application/json": { schema: RegisterIn } } },
+  },
+  responses: {
+    200: {
+      description: "Account created and signed in",
+      content: { "application/json": { schema: RegisterOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    409: {
+      description: EMAIL_ALREADY_IN_USE.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
+});
+router.post("/auth/register", async (req, res) => {
+  const parsed = RegisterIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
+    return;
+  }
+
+  const result = await registerUser(parsed.data.email, parsed.data.password);
+  if (!result.ok) {
+    // Spoken to the caller as "already in use" (what AC-002 promises), distinct from the
+    // error's own internal wording used elsewhere (e.g. the OpenAPI description).
+    const message =
+      result.error === EMAIL_ALREADY_IN_USE ? "That email is already in use" : result.error.message;
+    res.status(result.error.status).json({ error: result.error.error, message });
+    return;
+  }
+
+  const body: RegisterOut = {
+    userId: result.userId,
+    email: result.email,
+    sessionToken: result.sessionToken,
+  };
+  res.status(200).json(body);
+});
+
+/** Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message. */
+registry.registerPath({
+  method: "post",
+  path: "/auth/login",
+  operationId: "post_auth_login",
+  summary:
+    "Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message.",
+  request: {
+    body: { content: { "application/json": { schema: LoginIn } } },
+  },
+  responses: {
+    200: {
+      description: "Signed in",
+      content: { "application/json": { schema: LoginOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    401: {
+      description: SIGN_IN_FAILED.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
+});
+router.post("/auth/login", async (req, res) => {
+  const parsed = LoginIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
+    return;
+  }
+
+  const result = await loginUser(parsed.data.email, parsed.data.password);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: LoginOut = { sessionToken: result.sessionToken };
+  res.status(200).json(body);
+});
+
+/** Revoke the current session token server-side so it can no longer be used. */
+registry.registerPath({
+  method: "post",
+  path: "/auth/logout",
+  operationId: "post_auth_logout",
+  summary: "Revoke the current session token server-side so it can no longer be used.",
+  responses: {
+    200: {
+      description: "Session revoked",
+      content: { "application/json": { schema: LogoutOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
+});
+router.post("/auth/logout", async (req, res) => {
+  const result = await revokeSession(bearerToken(req));
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: LogoutOut = { loggedOut: true };
+  res.status(200).json(body);
+});
+
+/** List the authenticated user's own shelves. Empty array when none exist. */
+registry.registerPath({
+  method: "get",
+  path: "/shelves",
+  operationId: "get_shelves",
+  summary: "List the authenticated user's own shelves. Empty array when none exist.",
+  responses: stubResponses,
+});
+router.get("/shelves", requireSession, async (req, res) => {
+  const database = await db();
+  const rows = await database
+    .select({ id: shelves.id, name: shelves.name, createdAt: shelves.createdAt })
+    .from(shelves)
+    .where(eq(shelves.userId, sessionUserId(req)));
+
+  res.status(200).json(
+    rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      createdAt: row.createdAt.toISOString(),
+    })),
+  );
+});
+
+/** Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation. */
+registry.registerPath({
+  method: "post",
+  path: "/shelves",
+  operationId: "post_shelves",
+  summary:
+    "Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation.",
+  responses: stubResponses,
+});
+router.post("/shelves", requireSession, async (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  if (!name || name.length > 100) {
+    res
+      .status(VALIDATION_ERROR.status)
+      .json({ error: VALIDATION_ERROR.error, message: "name must be 1-100 characters" });
+    return;
+  }
+
+  const database = await db();
+  const id = randomUUID();
+  const createdAt = new Date();
+  await database.insert(shelves).values({ id, userId: sessionUserId(req), name, createdAt });
+
+  res.status(200).json({ id, name, createdAt: createdAt.toISOString() });
+});
+
+/** Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found. */
+registry.registerPath({
+  method: "patch",
+  path: "/shelves/:id",
+  operationId: "patch_shelves_id",
+  summary:
+    "Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.patch("/shelves/:id", requireSession, (_req, res) => {
+  res.json(notImplemented("PATCH /shelves/:id"));
+});
+
+/** Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found. */
+registry.registerPath({
+  method: "delete",
+  path: "/shelves/:id",
+  operationId: "delete_shelves_id",
+  summary:
+    "Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.delete("/shelves/:id", requireSession, (_req, res) => {
+  res.json(notImplemented("DELETE /shelves/:id"));
+});
+
+/** List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found. */
+registry.registerPath({
+  method: "get",
+  path: "/shelves/:id/books",
+  operationId: "get_shelves_id_books",
+  summary:
+    "List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.get("/shelves/:id/books", requireSession, (_req, res) => {
+  res.json(notImplemented("GET /shelves/:id/books"));
+});
+
+/** Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found. */
+registry.registerPath({
+  method: "post",
+  path: "/shelves/:id/books",
+  operationId: "post_shelves_id_books",
+  summary:
+    "Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found.",
+  responses: stubResponses,
+});
+router.post("/shelves/:id/books", requireSession, (_req, res) => {
+  res.json(notImplemented("POST /shelves/:id/books"));
+});
+
+/** Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found. */
+registry.registerPath({
+  method: "patch",
+  path: "/books/:id",
+  operationId: "patch_books_id",
+  summary:
+    "Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found.",
+  responses: stubResponses,
+});
+router.patch("/books/:id", requireSession, (_req, res) => {
+  res.json(notImplemented("PATCH /books/:id"));
+});
+
+/** Delete an owned book; other books on the shelf remain. Another user's book returns not found. */
+registry.registerPath({
+  method: "delete",
+  path: "/books/:id",
+  operationId: "delete_books_id",
+  summary:
+    "Delete an owned book; other books on the shelf remain. Another user's book returns not found.",
+  responses: stubResponses,
+});
+router.delete("/books/:id", requireSession, (_req, res) => {
+  res.json(notImplemented("DELETE /books/:id"));
+});
