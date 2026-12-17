@@ -59,8 +59,10 @@ export const routes: Routes = [
   {
     path: "",
     component: AppShellComponent,
+    canActivate: [authGuard],
     canActivateChild: [authGuard],
     children: [
+      { path: "", pathMatch: "full", redirectTo: "shelves" },
       { path: "shelves", component: ShelvesScreen },
       { path: "shelf-detail", component: ShelfDetailScreen },
     ],
