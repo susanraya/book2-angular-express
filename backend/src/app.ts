@@ -9,6 +9,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 
+import { router as apiRouter } from "./routes/api.js";
 
 export function createApp(): Express {
   const app = express();
@@ -29,6 +30,7 @@ export function createApp(): Express {
     res.json({ status: "ok" });
   });
 
+  app.use(apiRouter);
 
   return app;
 }

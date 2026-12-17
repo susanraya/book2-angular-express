@@ -1,8 +1,10 @@
 // @ts-nocheck -- generated from the approved design under its plain-JavaScript contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import { Component, signal, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
+import { api } from "@/api/client";
+import { setSessionToken } from "@/lib/api";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -200,8 +202,8 @@ const template = `
 })
 export default class Screen extends ScreenBase {
   tabs = [
-    { label: 'Sign in', value: 'signin' },
-    { label: 'Create account', value: 'register' }
+    { label: "Sign in", value: "signin" },
+    { label: "Create account", value: "register" },
   ];
 
   spines = [
@@ -212,25 +214,27 @@ export default class Screen extends ScreenBase {
     { id: 5, w: 12, h: 70, o: 16 },
     { id: 6, w: 7, h: 54, o: 55 },
     { id: 7, w: 10, h: 80, o: 28 },
-    { id: 8, w: 8, h: 40, o: 12 }
+    { id: 8, w: 8, h: 40, o: 12 },
   ];
 
   accounts = signal([
-    'susan.raya@quorq.ai',
-    'marta.vlk@fastmail.com',
-    'dmitri.oyelaran@posteo.net',
-    'j.hallgren@runbox.com'
+    "susan.raya@quorq.ai",
+    "marta.vlk@fastmail.com",
+    "dmitri.oyelaran@posteo.net",
+    "j.hallgren@runbox.com",
   ]);
 
-  mode = signal('signin');
-  email = signal('');
-  password = signal('');
+  mode = signal("signin");
+  email = signal("");
+  password = signal("");
   understands = signal(false);
   showPassword = signal(false);
   busy = signal(false);
   errors = signal({});
-  session = signal('');
-  notice = signal('Your session timed out after 30 minutes without activity, so your shelves were closed. Sign in to carry on.');
+  session = signal("");
+  notice = signal(
+    "Your session timed out after 30 minutes without activity, so your shelves were closed. Sign in to carry on.",
+  );
 
   clearOnModeChange = effect(() => {
     this.mode();
@@ -238,15 +242,15 @@ export default class Screen extends ScreenBase {
   });
 
   get surface() {
-    return 'color-mix(in srgb, ' + this.brand.backgroundColor + ' 45%, white)';
+    return "color-mix(in srgb, " + this.brand.backgroundColor + " 45%, white)";
   }
 
   get glass() {
-    return 'rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset';
+    return "rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset";
   }
 
   tint(pct) {
-    return 'color-mix(in srgb, ' + this.brand.primaryColor + ' ' + pct + '%, transparent)';
+    return "color-mix(in srgb, " + this.brand.primaryColor + " " + pct + "%, transparent)";
   }
 
   switchTo(value) {
@@ -254,23 +258,24 @@ export default class Screen extends ScreenBase {
   }
 
   validEmail(value) {
-    return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value);
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
   }
 
-  submit() {
+  async submit() {
     if (this.busy()) return;
     const email = this.email().trim().toLowerCase();
     const password = this.password();
     const next = {};
 
-    if (!email) next.email = 'Enter the email address for your account.';
-    else if (!this.validEmail(email)) next.email = 'That does not look like an email address. Try name@example.com.';
+    if (!email) next.email = "Enter the email address for your account.";
+    else if (!this.validEmail(email))
+      next.email = "That does not look like an email address. Try name@example.com.";
 
-    if (!password) next.password = 'Enter your password.';
-    else if (password.length < 8) next.password = 'Use at least 8 characters.';
+    if (!password) next.password = "Enter your password.";
+    else if (password.length < 8) next.password = "Use at least 8 characters.";
 
-    if (this.mode() === 'register' && !this.understands()) {
-      next.accept = 'Tick the box to confirm you know the password cannot be recovered.';
+    if (this.mode() === "register" && !this.understands()) {
+      next.accept = "Tick the box to confirm you know the password cannot be recovered.";
     }
 
     if (Object.keys(next).length) {
@@ -280,38 +285,75 @@ export default class Screen extends ScreenBase {
 
     this.errors.set({});
     this.busy.set(true);
-    this.notice.set('');
+    this.notice.set("");
+
+    if (this.mode() === "register") {
+      await this.registerAccount(email, password);
+      return;
+    }
 
     setTimeout(() => {
       this.busy.set(false);
       const known = this.accounts().includes(email);
 
-      if (this.mode() === 'register') {
-        if (known) {
-          this.errors.set({ form: 'That email already has an account here.', taken: true });
-          return;
-        }
-        this.accounts.set([...this.accounts(), email]);
-        this.session.set(email);
-      } else {
-        if (!known) {
-          this.errors.set({ form: 'Email or password is not right. Check both and try again.' });
-          return;
-        }
-        this.session.set(email);
+      if (!known) {
+        this.errors.set({ form: "Email or password is not right. Check both and try again." });
+        return;
       }
+      this.session.set(email);
 
-      this.password.set('');
+      this.password.set("");
       this.understands.set(false);
       this.showPassword.set(false);
     }, 700);
   }
 
+  async registerAccount(email, password) {
+    try {
+      const { data, error, response } = await api.POST("/auth/register", {
+        body: { email, password },
+      });
+
+      if (error) {
+        if (response.status === 409) {
+          this.errors.set({
+            form: error.message || "That email already has an account here.",
+            taken: true,
+          });
+        } else {
+          this.errors.set({
+            form:
+              error.message ||
+              "That registration could not be completed. Check your details and try again.",
+          });
+        }
+        return;
+      }
+
+      if (data) {
+        setSessionToken(data.sessionToken);
+        this.accounts.set([...this.accounts(), data.email]);
+        this.session.set(data.email);
+        this.password.set("");
+        this.understands.set(false);
+        this.showPassword.set(false);
+      }
+    } catch {
+      this.errors.set({
+        form: "That registration could not be completed. Check your connection and try again.",
+      });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   signOut() {
-    this.session.set('');
-    this.mode.set('signin');
-    this.email.set('');
-    this.password.set('');
-    this.notice.set('You signed out. Your shelves and books are hidden again until you sign in on this device.');
+    this.session.set("");
+    this.mode.set("signin");
+    this.email.set("");
+    this.password.set("");
+    this.notice.set(
+      "You signed out. Your shelves and books are hidden again until you sign in on this device.",
+    );
   }
 }

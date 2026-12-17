@@ -247,51 +247,56 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
-  userEmail = 'susan.raya@quorq.ai';
+  userEmail = "susan.raya@quorq.ai";
   maxBooks = 50;
-  glass = 'rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset';
-  surface = 'rgba(255, 255, 255, 0.72)';
+  glass = "rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset";
+  surface = "rgba(255, 255, 255, 0.72)";
 
   tabs = [
-    { value: 'all', label: 'All shelves' },
-    { value: 'has', label: 'With books' },
-    { value: 'empty', label: 'Empty' }
+    { value: "all", label: "All shelves" },
+    { value: "has", label: "With books" },
+    { value: "empty", label: "Empty" },
   ];
 
-  tab = signal('all');
-  query = signal('');
-  newName = signal('');
-  editName = signal('');
-  formError = signal('');
-  editError = signal('');
+  tab = signal("all");
+  query = signal("");
+  newName = signal("");
+  editName = signal("");
+  formError = signal("");
+  editError = signal("");
   editingId = signal(null);
   confirmId = signal(null);
   justAdded = signal(null);
   creating = signal(false);
-  status = signal('ready');
+  status = signal("ready");
   notice = signal(true);
-  toast = signal('');
+  toast = signal("");
   failNext = signal(true);
-  lastSynced = signal('09:41');
+  lastSynced = signal("09:41");
 
   shelves = signal([
-    { id: 'sh-41', name: 'Reading now', books: 7, created: '12 Dec 2026' },
-    { id: 'sh-39', name: 'Borrowed from Mira', books: 3, created: '2 Dec 2026' },
-    { id: 'sh-37', name: 'Reread someday', books: 0, created: '9 Nov 2026' },
-    { id: 'sh-28', name: 'Poetry, slowly', books: 12, created: '18 Sep 2026' },
-    { id: 'sh-19', name: 'Databases and systems', books: 23, created: '14 Jul 2026' },
-    { id: 'sh-04', name: 'Finished in 2026', books: 50, created: '3 Jan 2026' }
+    { id: "sh-41", name: "Reading now", books: 7, created: "12 Dec 2026" },
+    { id: "sh-39", name: "Borrowed from Mira", books: 3, created: "2 Dec 2026" },
+    { id: "sh-37", name: "Reread someday", books: 0, created: "9 Nov 2026" },
+    { id: "sh-28", name: "Poetry, slowly", books: 12, created: "18 Sep 2026" },
+    { id: "sh-19", name: "Databases and systems", books: 23, created: "14 Jul 2026" },
+    { id: "sh-04", name: "Finished in 2026", books: 50, created: "3 Jan 2026" },
   ]);
 
-  get hairline() { return '1px solid ' + this.brand.primaryColor + '1A'; }
-  get muted() { return this.brand.neutralColor; }
+  get hairline() {
+    return "1px solid " + this.brand.primaryColor + "1A";
+  }
+  get muted() {
+    return this.brand.neutralColor;
+  }
 
   filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
     const t = this.tab();
     return this.shelves().filter((s) => {
       const matchesName = !q || s.name.toLowerCase().includes(q);
-      const matchesTab = t === 'all' || (t === 'has' && s.books > 0) || (t === 'empty' && s.books === 0);
+      const matchesTab =
+        t === "all" || (t === "has" && s.books > 0) || (t === "empty" && s.books === 0);
       return matchesName && matchesTab;
     });
   });
@@ -299,67 +304,79 @@ export default class Screen extends ScreenBase {
   totalBooks = computed(() => this.shelves().reduce((sum, s) => sum + s.books, 0));
 
   validateName(name, ignoreId) {
-    const value = (name || '').trim();
-    if (!value) return 'Enter a shelf name. A shelf needs one to be saved.';
-    if (value.length > 100) return 'Shelf names are at most 100 characters. This one is ' + value.length + '.';
-    const clash = this.shelves().find((s) => s.id !== ignoreId && s.name.toLowerCase() === value.toLowerCase());
-    if (clash) return 'That name is taken. You already have a shelf called ' + clash.name + '.';
-    return '';
+    const value = (name || "").trim();
+    if (!value) return "Enter a shelf name. A shelf needs one to be saved.";
+    if (value.length > 100)
+      return "Shelf names are at most 100 characters. This one is " + value.length + ".";
+    const clash = this.shelves().find(
+      (s) => s.id !== ignoreId && s.name.toLowerCase() === value.toLowerCase(),
+    );
+    if (clash) return "That name is taken. You already have a shelf called " + clash.name + ".";
+    return "";
   }
 
   showToast(message) {
     this.toast.set(message);
-    setTimeout(() => this.toast.set(''), 2600);
+    setTimeout(() => this.toast.set(""), 2600);
   }
 
   createShelf() {
     const name = this.newName().trim();
     const problem = this.validateName(name, null);
-    if (problem) { this.formError.set(problem); return; }
-    this.formError.set('');
+    if (problem) {
+      this.formError.set(problem);
+      return;
+    }
+    this.formError.set("");
     this.creating.set(true);
     setTimeout(() => {
-      const id = 'sh-' + (42 + this.shelves().length);
-      this.shelves.update((list) => [{ id: id, name: name, books: 0, created: '18 Dec 2026' }, ...list]);
+      const id = "sh-" + (42 + this.shelves().length);
+      this.shelves.update((list) => [
+        { id: id, name: name, books: 0, created: "18 Dec 2026" },
+        ...list,
+      ]);
       this.justAdded.set(id);
-      this.newName.set('');
+      this.newName.set("");
       this.creating.set(false);
-      this.tab.set('all');
-      this.query.set('');
-      this.showToast('Shelf created: ' + name);
+      this.tab.set("all");
+      this.query.set("");
+      this.showToast("Shelf created: " + name);
     }, 420);
   }
 
   focusNewShelf() {
-    const el = document.getElementById('shelf-name');
+    const el = document.getElementById("shelf-name");
     if (el) el.focus();
   }
 
   clearFilters() {
-    this.query.set('');
-    this.tab.set('all');
+    this.query.set("");
+    this.tab.set("all");
   }
 
   startRename(shelf) {
     this.confirmId.set(null);
-    this.editError.set('');
+    this.editError.set("");
     this.editName.set(shelf.name);
     this.editingId.set(shelf.id);
   }
 
   cancelRename() {
     this.editingId.set(null);
-    this.editError.set('');
+    this.editError.set("");
   }
 
   saveRename(shelf) {
     const name = this.editName().trim();
     const problem = this.validateName(name, shelf.id);
-    if (problem) { this.editError.set(problem); return; }
+    if (problem) {
+      this.editError.set(problem);
+      return;
+    }
     this.shelves.update((list) => list.map((s) => (s.id === shelf.id ? { ...s, name: name } : s)));
     this.editingId.set(null);
-    this.editError.set('');
-    this.showToast('Shelf renamed to ' + name);
+    this.editError.set("");
+    this.showToast("Shelf renamed to " + name);
   }
 
   askDelete(shelf) {
@@ -370,27 +387,27 @@ export default class Screen extends ScreenBase {
   confirmDelete(shelf) {
     this.shelves.update((list) => list.filter((s) => s.id !== shelf.id));
     this.confirmId.set(null);
-    this.showToast('Deleted ' + shelf.name + ' and its ' + shelf.books + ' books');
+    this.showToast("Deleted " + shelf.name + " and its " + shelf.books + " books");
   }
 
   openShelf(shelf) {
-    this.navigate('shelf-detail');
+    this.navigate("shelf-detail");
   }
 
   reload() {
-    this.status.set('loading');
+    this.status.set("loading");
     setTimeout(() => {
       if (this.failNext()) {
         this.failNext.set(false);
-        this.status.set('error');
+        this.status.set("error");
         return;
       }
-      this.lastSynced.set('09:58');
-      this.status.set('ready');
+      this.lastSynced.set("09:58");
+      this.status.set("ready");
     }, 800);
   }
 
   signOut() {
-    this.navigate('sign-in');
+    this.navigate("sign-in");
   }
 }

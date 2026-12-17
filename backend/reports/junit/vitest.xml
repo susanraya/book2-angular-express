@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="15" failures="1" errors="0" time="18.716">
+    <testsuite name="tests/database.test.ts" timestamp="2026-12-17T20:26:46.424Z" hostname="6c9b8f52c1df" tests="3" failures="0" errors="0" skipped="0" time="0.003017916">
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; drops the driver part the platform writes" time="0.00118">
+        </testcase>
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; refuses to guess when no database is set" time="0.000569">
+        </testcase>
+        <testcase classname="tests/database.test.ts" name="createStatements &gt; creates only tables that do not exist yet" time="0.000439584">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/health.test.ts" timestamp="2026-12-17T20:26:46.430Z" hostname="6c9b8f52c1df" tests="1" failures="0" errors="0" skipped="0" time="0.018183917">
+        <testcase classname="tests/health.test.ts" name="health &gt; reports ok" time="0.017399875">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/integration/auth-register.test.ts" timestamp="2026-12-17T20:26:46.431Z" hostname="6c9b8f52c1df" tests="5" failures="1" errors="0" skipped="0" time="6.234119378">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-015 register with a well-formed email and password succeeds" time="5.98476092">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-017 register with an already-used email is rejected" time="0.206620083">
+            <failure message="expected &apos;That email already has an account&apos; to match /already in use/i" type="AssertionError">
+AssertionError: expected &apos;That email already has an account&apos; to match /already in use/i
+
+- Expected: 
+/already in use/i
+
++ Received: 
+&quot;That email already has an account&quot;
+
+ ❯ tests/integration/auth-register.test.ts:40:33
+            </failure>
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-019 register with a malformed email is rejected" time="0.016491291">
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-020 register with a missing email is rejected" time="0.013463792">
+        </testcase>
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-021 register with an empty password is rejected" time="0.00815375">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/auth/service.test.ts" timestamp="2026-12-17T20:26:46.435Z" hostname="6c9b8f52c1df" tests="6" failures="0" errors="0" skipped="0" time="4.541300793">
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac001 creates an account, hashes the password, and signs in" time="4.264062167">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects an email that already has an account, and creates no duplicate" time="0.1333325">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects a duplicate email regardless of letter case" time="0.130770417">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a malformed email" time="0.004192209">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a missing email" time="0.002127667">
+        </testcase>
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects an empty password" time="0.001680375">
+        </testcase>
+    </testsuite>
+</testsuites>

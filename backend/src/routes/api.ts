@@ -8,6 +8,9 @@
  */
 import { Router } from "express";
 
+import { RegisterIn, RegisterOut, ErrorOut } from "../api-models.js";
+import { registerUser } from "../auth/service.js";
+import { EMAIL_ALREADY_IN_USE, VALIDATION_ERROR } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { notImplemented } from "../stubs.js";
 
@@ -18,11 +21,48 @@ registry.registerPath({
   method: "post",
   path: "/auth/register",
   operationId: "post_auth_register",
-  summary: "Create an account with a well-formed email and non-empty password, then sign in. Rejects duplicate email (email already in use) and invalid input (validation message).",
-  responses: stubResponses,
+  summary:
+    "Create an account with a well-formed email and non-empty password, then sign in. Rejects duplicate email (email already in use) and invalid input (validation message).",
+  request: {
+    body: { content: { "application/json": { schema: RegisterIn } } },
+  },
+  responses: {
+    200: {
+      description: "Account created and signed in",
+      content: { "application/json": { schema: RegisterOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    409: {
+      description: EMAIL_ALREADY_IN_USE.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/auth/register", (_req, res) => {
-  res.json(notImplemented("POST /auth/register"));
+router.post("/auth/register", async (req, res) => {
+  const parsed = RegisterIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
+    return;
+  }
+
+  const result = await registerUser(parsed.data.email, parsed.data.password);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: RegisterOut = {
+    userId: result.userId,
+    email: result.email,
+    sessionToken: result.sessionToken,
+  };
+  res.status(200).json(body);
 });
 
 /** Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message. */
@@ -30,7 +70,8 @@ registry.registerPath({
   method: "post",
   path: "/auth/login",
   operationId: "post_auth_login",
-  summary: "Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message.",
+  summary:
+    "Verify email and password, open a session and return an opaque token in the body. On failure returns a single generic message.",
   responses: stubResponses,
 });
 router.post("/auth/login", (_req, res) => {
@@ -66,7 +107,8 @@ registry.registerPath({
   method: "post",
   path: "/shelves",
   operationId: "post_shelves",
-  summary: "Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation.",
+  summary:
+    "Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation.",
   responses: stubResponses,
 });
 router.post("/shelves", (_req, res) => {
@@ -78,7 +120,8 @@ registry.registerPath({
   method: "patch",
   path: "/shelves/:id",
   operationId: "patch_shelves_id",
-  summary: "Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found.",
+  summary:
+    "Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found.",
   responses: stubResponses,
 });
 router.patch("/shelves/:id", (_req, res) => {
@@ -90,7 +133,8 @@ registry.registerPath({
   method: "delete",
   path: "/shelves/:id",
   operationId: "delete_shelves_id",
-  summary: "Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found.",
+  summary:
+    "Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found.",
   responses: stubResponses,
 });
 router.delete("/shelves/:id", (_req, res) => {
@@ -102,7 +146,8 @@ registry.registerPath({
   method: "get",
   path: "/shelves/:id/books",
   operationId: "get_shelves_id_books",
-  summary: "List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found.",
+  summary:
+    "List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found.",
   responses: stubResponses,
 });
 router.get("/shelves/:id/books", (_req, res) => {
@@ -114,7 +159,8 @@ registry.registerPath({
   method: "post",
   path: "/shelves/:id/books",
   operationId: "post_shelves_id_books",
-  summary: "Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found.",
+  summary:
+    "Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found.",
   responses: stubResponses,
 });
 router.post("/shelves/:id/books", (_req, res) => {
@@ -126,7 +172,8 @@ registry.registerPath({
   method: "patch",
   path: "/books/:id",
   operationId: "patch_books_id",
-  summary: "Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found.",
+  summary:
+    "Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found.",
   responses: stubResponses,
 });
 router.patch("/books/:id", (_req, res) => {
@@ -138,7 +185,8 @@ registry.registerPath({
   method: "delete",
   path: "/books/:id",
   operationId: "delete_books_id",
-  summary: "Delete an owned book; other books on the shelf remain. Another user's book returns not found.",
+  summary:
+    "Delete an owned book; other books on the shelf remain. Another user's book returns not found.",
   responses: stubResponses,
 });
 router.delete("/books/:id", (_req, res) => {
