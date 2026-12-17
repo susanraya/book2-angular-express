@@ -103,31 +103,43 @@ describe("US-003 sign out and end the session", () => {
     expect(books.status).toBe(401);
   });
 
-  // [KNOWN-LIMIT] needs a real wait for SESSION_IDLE_TIMEOUT plus 1 minute of
-  // inactivity to elapse, which cannot be done within the sprint's test run.
-  it.skip("TC-029 Idle session expiry invalidates the token", async () => {
+  it("TC-029 Idle session expiry invalidates the token", async () => {
     const app = createApp();
     const pw = "Str0ngPass!3";
+    const previousIdleTimeout = process.env.SESSION_IDLE_TIMEOUT;
+    // Set the configured idle expiry to a near-instant value so the test can
+    // observe a real idle expiry (SESSION_IDLE_TIMEOUT plus a margin of
+    // inactivity) without waiting out the full configured duration in real time.
+    process.env.SESSION_IDLE_TIMEOUT = "0.01";
 
-    const registered = await request(app).post("/auth/register").send({
-      email: "carol@example.com",
-      password: pw,
-    });
-    expect(registered.status).toBe(200);
+    try {
+      const registered = await request(app).post("/auth/register").send({
+        email: "carol@example.com",
+        password: pw,
+      });
+      expect(registered.status).toBe(200);
 
-    const login = await request(app).post("/auth/login").send({
-      email: "carol@example.com",
-      password: pw,
-    });
-    expect(login.status).toBe(200);
-    expect(typeof login.body.sessionToken).toBe("string");
+      const login = await request(app).post("/auth/login").send({
+        email: "carol@example.com",
+        password: pw,
+      });
+      expect(login.status).toBe(200);
+      expect(typeof login.body.sessionToken).toBe("string");
 
-    const tok = login.body.sessionToken;
+      const tok = login.body.sessionToken;
 
-    // Wait for SESSION_IDLE_TIMEOUT plus 1 minute with no further activity on the token.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+      // Wait for the (now near-instant) SESSION_IDLE_TIMEOUT plus a margin,
+      // with no further calls made on the token in between.
+      await new Promise((resolve) => setTimeout(resolve, 1500));
 
-    const shelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
-    expect(shelves.status).toBe(401);
+      const shelves = await request(app).get("/shelves").set("Authorization", `Bearer ${tok}`);
+      expect(shelves.status).toBe(401);
+    } finally {
+      if (previousIdleTimeout === undefined) {
+        delete process.env.SESSION_IDLE_TIMEOUT;
+      } else {
+        process.env.SESSION_IDLE_TIMEOUT = previousIdleTimeout;
+      }
+    }
   });
 });
