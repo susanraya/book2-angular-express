@@ -307,4 +307,87 @@ describe("patchBook", () => {
     if (result.ok) return;
     expect(result.error.error).toBe("book_not_found");
   });
+
+  it("ac027 marks an unread book as read, reflected in the shelf list", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+    const added = await addBook(userId, shelfId, "Dune", "Frank Herbert");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    expect(added.book.isRead).toBe(false);
+
+    const result = await patchBook(userId, added.book.id, { isRead: true });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.book.isRead).toBe(true);
+
+    const list = await listBooks(userId, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ id: added.book.id, isRead: true });
+  });
+
+  it("ac027 returns not found when marking another user's book as read, and leaves it unchanged", async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const shelfId = await createShelfRow(owner);
+    const added = await addBook(owner, shelfId, "Moby Dick", "Herman Melville");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+
+    const result = await patchBook(other, added.book.id, { isRead: true });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("book_not_found");
+
+    const list = await listBooks(owner, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ isRead: false });
+  });
+
+  it("ac028 marks a read book as unread, reflected in the shelf list", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+    const added = await addBook(userId, shelfId, "Dune Messiah", "Frank Herbert");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    const marked = await patchBook(userId, added.book.id, { isRead: true });
+    expect(marked.ok).toBe(true);
+
+    const result = await patchBook(userId, added.book.id, { isRead: false });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.book.isRead).toBe(false);
+
+    const list = await listBooks(userId, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ id: added.book.id, isRead: false });
+  });
+
+  it("ac028 returns not found when marking another user's book as unread, and leaves it unchanged", async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const shelfId = await createShelfRow(owner);
+    const added = await addBook(owner, shelfId, "War and Peace", "Leo Tolstoy");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    const marked = await patchBook(owner, added.book.id, { isRead: true });
+    expect(marked.ok).toBe(true);
+
+    const result = await patchBook(other, added.book.id, { isRead: false });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("book_not_found");
+
+    const list = await listBooks(owner, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ isRead: true });
+  });
 });

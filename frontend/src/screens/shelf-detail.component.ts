@@ -215,8 +215,9 @@ const template = `
                   } @else {
                     <span uiBadge variant="secondary">Unread</span>
                   }
-                  <button type="button" uiButton variant="secondary" size="sm" (click)="toggleRead(b)">
-                    {{ b.is_read ? 'Mark unread' : 'Mark read' }}
+                  <button type="button" uiButton variant="secondary" size="sm"
+                          [disabled]="togglingId() === b.id" (click)="toggleRead(b)">
+                    {{ togglingId() === b.id ? 'Updating status' : (b.is_read ? 'Mark unread' : 'Mark read') }}
                   </button>
                   <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Edit ' + b.title" (click)="startEdit(b)">
                     <ui-icon name="Edit" class="h-4 w-4" aria-hidden="true"></ui-icon>
@@ -283,6 +284,7 @@ export default class Screen extends ScreenBase {
   loading = signal(true);
   adding = signal(false);
   savingEdit = signal(false);
+  togglingId = signal(null);
 
   constructor() {
     super();
@@ -474,15 +476,45 @@ export default class Screen extends ScreenBase {
     }
   }
 
-  toggleRead(b) {
-    this.books.set(
-      this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { is_read: !x.is_read }) : x)),
-    );
-    this.notice.set({
-      kind: "success",
-      text: b.title + (b.is_read ? " is back on the unread pile." : " is marked read."),
-      action: null,
-    });
+  async toggleRead(b) {
+    if (this.togglingId() !== null) return;
+    this.togglingId.set(b.id);
+    const nextRead = !b.is_read;
+    try {
+      const { data, error } = await api.PATCH("/books/:id".replace(":id", b.id), {
+        body: { isRead: nextRead },
+      });
+
+      if (error) {
+        this.notice.set({
+          kind: "error",
+          text: error.message || "That status could not be saved. Try again.",
+          action: null,
+        });
+        return;
+      }
+
+      if (data) {
+        this.books.set(
+          this.books().map((x) =>
+            x.id === b.id ? Object.assign({}, x, { is_read: data.isRead }) : x,
+          ),
+        );
+        this.notice.set({
+          kind: "success",
+          text: b.title + (data.isRead ? " is marked read." : " is back on the unread pile."),
+          action: null,
+        });
+      }
+    } catch {
+      this.notice.set({
+        kind: "error",
+        text: "That status could not be saved. Check your connection and try again.",
+        action: null,
+      });
+    } finally {
+      this.togglingId.set(null);
+    }
   }
 
   startEdit(b) {

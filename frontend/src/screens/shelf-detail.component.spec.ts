@@ -473,3 +473,120 @@ describe("Shelf screen - edit a book's title and author", () => {
     expect(component.books()[0].author).toBe(originalAuthor);
   });
 });
+
+describe("Shelf screen - mark a book read or unread", () => {
+  function bookRow(id: string, title: string, author: string, isRead = false) {
+    return {
+      id,
+      title,
+      author,
+      isRead,
+      createdAt: "2026-12-01T09:00:00.000Z",
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
+  });
+
+  it("[AC-027] marks an unread book as read and shows its read status in the shelf list", async () => {
+    const title = `Original Title ${crypto.randomUUID()}`;
+    const author = `Original Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", title, author, false)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    expect(book.is_read).toBe(false);
+
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "bk-1", title, author, isRead: true, createdAt: book.added },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    await component.toggleRead(book);
+    await fixture.whenStable();
+
+    expect(api.PATCH).toHaveBeenCalledWith("/books/bk-1", { body: { isRead: true } });
+    expect(component.books()[0].is_read).toBe(true);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain("Read");
+    expect(text).toContain("Mark unread");
+  });
+
+  it("[AC-028] marks a read book as unread and shows its read status in the shelf list", async () => {
+    const title = `Original Title ${crypto.randomUUID()}`;
+    const author = `Original Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", title, author, true)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    expect(book.is_read).toBe(true);
+
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "bk-1", title, author, isRead: false, createdAt: book.added },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    await component.toggleRead(book);
+    await fixture.whenStable();
+
+    expect(api.PATCH).toHaveBeenCalledWith("/books/bk-1", { body: { isRead: false } });
+    expect(component.books()[0].is_read).toBe(false);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain("Unread");
+    expect(text).toContain("Mark read");
+  });
+
+  it("[AC-027] shows an error and leaves the book unread when the server rejects the toggle", async () => {
+    const title = `Original Title ${crypto.randomUUID()}`;
+    const author = `Original Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", title, author, false)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: undefined,
+      error: { error: "not_found", message: "That book could not be found." },
+      response: { status: 404 } as Response,
+    });
+
+    await component.toggleRead(book);
+    await fixture.whenStable();
+
+    expect(component.books()[0].is_read).toBe(false);
+    expect(component.notice()?.kind).toBe("error");
+    expect(component.notice()?.text).toBe("That book could not be found.");
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain("That book could not be found.");
+  });
+});
