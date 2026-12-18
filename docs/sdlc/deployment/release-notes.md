@@ -3,6 +3,14 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 982de6ed2d65 — 2026-12-18
+
+**Commit:** `982de6e`
+
+**Delivered:**
+- US-017: Responsive web application backed by PostgreSQL
+- US-018: Free app with no payments
+
 ## 7631a7bc7159 — 2026-12-18
 
 **Commit:** `7631a7b`
