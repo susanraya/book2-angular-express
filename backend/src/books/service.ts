@@ -12,8 +12,13 @@ import { db } from "../db.js";
 import { BOOK_NOT_FOUND, SHELF_FULL, SHELF_NOT_FOUND } from "../errors.js";
 import { books, shelves } from "../schema.js";
 
-/** The maximum number of books a single shelf may hold. */
-export const MAX_BOOKS_PER_SHELF = 50;
+/**
+ * The maximum number of books a single shelf may hold: an operator-configured
+ * deployment setting (MAX_BOOKS_PER_SHELF), defaulting to 50, not user-editable.
+ */
+export function maxBooksPerShelf(): number {
+  return Number(process.env.MAX_BOOKS_PER_SHELF ?? 50);
+}
 
 export type Book = {
   id: string;
@@ -91,7 +96,7 @@ export async function addBook(
     .select({ id: books.id })
     .from(books)
     .where(eq(books.shelfId, shelfId));
-  if (existing.length >= MAX_BOOKS_PER_SHELF) {
+  if (existing.length >= maxBooksPerShelf()) {
     return { ok: false, error: SHELF_FULL };
   }
 

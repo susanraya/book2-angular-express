@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "../db.js";
 import { shelves, users } from "../schema.js";
-import { addBook, listBooks, MAX_BOOKS_PER_SHELF } from "./service.js";
+import { addBook, listBooks, maxBooksPerShelf } from "./service.js";
 
 /** Inserts a bare user row so shelves can reference a real `userId`. */
 async function createUser(): Promise<string> {
@@ -58,10 +58,11 @@ describe("addBook", () => {
     expect(result.books).toHaveLength(2);
   });
 
-  it("ac020 rejects adding to a shelf already at the book limit, and adds nothing", async () => {
+  it("ac022 rejects adding to a shelf already at the book limit, and adds nothing", async () => {
     const userId = await createUser();
     const shelfId = await createShelfRow(userId);
-    for (let i = 0; i < MAX_BOOKS_PER_SHELF; i++) {
+    const limit = maxBooksPerShelf();
+    for (let i = 0; i < limit; i++) {
       const result = await addBook(userId, shelfId, `Book ${i}`, `Author ${i}`);
       expect(result.ok).toBe(true);
     }
@@ -75,7 +76,25 @@ describe("addBook", () => {
     const list = await listBooks(userId, shelfId);
     expect(list.ok).toBe(true);
     if (!list.ok) return;
-    expect(list.books).toHaveLength(MAX_BOOKS_PER_SHELF);
+    expect(list.books).toHaveLength(limit);
+  });
+
+  it("ac022 adds the book at exactly the limit minus one, reaching the limit", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+    const limit = maxBooksPerShelf();
+    for (let i = 0; i < limit - 1; i++) {
+      const result = await addBook(userId, shelfId, `Book ${i}`, `Author ${i}`);
+      expect(result.ok).toBe(true);
+    }
+
+    const result = await addBook(userId, shelfId, "The Last One", "Author Last");
+
+    expect(result.ok).toBe(true);
+    const list = await listBooks(userId, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books).toHaveLength(limit);
   });
 
   it("ac020 returns not found for a shelf owned by another user, and adds nothing", async () => {

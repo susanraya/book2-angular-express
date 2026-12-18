@@ -117,6 +117,29 @@ describe("Shelf screen - add a book", () => {
     expect(text).toContain("Nothing added. A book needs both a title and an author.");
   });
 
+  it("[AC-022] tells me the shelf is full and adds nothing when the server rejects it as shelf-full", async () => {
+    const { fixture, component } = await setup();
+    const booksBefore = component.books().length;
+
+    vi.mocked(api.POST).mockResolvedValue({
+      data: undefined,
+      error: { error: "shelf_full", message: "This shelf has reached its book limit" },
+      response: { status: 409 } as Response,
+    });
+
+    component.newTitle.set(`Some Title ${crypto.randomUUID()}`);
+    component.newAuthor.set(`Some Author ${crypto.randomUUID()}`);
+    await component.addBook();
+    await fixture.whenStable();
+
+    expect(component.books().length).toBe(booksBefore);
+    expect(component.notice()?.kind).toBe("error");
+    expect(component.notice()?.text).toBe("This shelf has reached its book limit");
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain("This shelf has reached its book limit");
+  });
+
   it("[AC-021] surfaces the server's validation message and adds nothing when the server rejects it", async () => {
     const { fixture, component } = await setup();
     const booksBefore = component.books().length;

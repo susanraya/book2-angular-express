@@ -453,6 +453,14 @@ export default class Screen extends ScreenBase {
       });
 
       if (error) {
+        if (error.error === "shelf_full") {
+          this.notice.set({
+            kind: "error",
+            text: error.message || "This shelf has reached its book limit",
+            action: null,
+          });
+          return;
+        }
         this.notice.set({
           kind: "error",
           text: error.message || "That book could not be added. Try again.",
