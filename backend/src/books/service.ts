@@ -9,8 +9,11 @@ import { and, desc, eq } from "drizzle-orm";
 
 import type { BookPatchIn } from "../api-models.js";
 import { db } from "../db.js";
-import { BOOK_NOT_FOUND, SHELF_NOT_FOUND } from "../errors.js";
+import { BOOK_NOT_FOUND, SHELF_FULL, SHELF_NOT_FOUND } from "../errors.js";
 import { books, shelves } from "../schema.js";
+
+/** The maximum number of books a single shelf may hold. */
+export const MAX_BOOKS_PER_SHELF = 50;
 
 export type Book = {
   id: string;
@@ -23,7 +26,8 @@ export type Book = {
 export type ListBooksResult =
   { ok: true; books: Book[] } | { ok: false; error: typeof SHELF_NOT_FOUND };
 
-export type AddBookResult = { ok: true; book: Book } | { ok: false; error: typeof SHELF_NOT_FOUND };
+export type AddBookResult =
+  { ok: true; book: Book } | { ok: false; error: typeof SHELF_NOT_FOUND | typeof SHELF_FULL };
 
 export type PatchBookResult =
   { ok: true; book: Book } | { ok: false; error: typeof BOOK_NOT_FOUND };
@@ -69,7 +73,8 @@ export async function listBooks(userId: string, shelfId: string): Promise<ListBo
 /**
  * Adds a book with `title` and `author` (unread by default) to `userId`'s shelf
  * `shelfId`. Reports `SHELF_NOT_FOUND` when the shelf does not exist or is not owned by
- * `userId`.
+ * `userId`. Reports `SHELF_FULL`, and adds nothing, when the shelf already holds
+ * `MAX_BOOKS_PER_SHELF` books.
  */
 export async function addBook(
   userId: string,
@@ -82,6 +87,14 @@ export async function addBook(
   }
 
   const database = await db();
+  const existing = await database
+    .select({ id: books.id })
+    .from(books)
+    .where(eq(books.shelfId, shelfId));
+  if (existing.length >= MAX_BOOKS_PER_SHELF) {
+    return { ok: false, error: SHELF_FULL };
+  }
+
   const id = randomUUID();
   const createdAt = new Date();
   const isRead = false;

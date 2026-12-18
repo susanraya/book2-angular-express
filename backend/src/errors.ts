@@ -46,3 +46,9 @@ export const BOOK_NOT_FOUND = {
   error: "book_not_found",
   message: "Book not found",
 } as const;
+
+export const SHELF_FULL = {
+  status: 409,
+  error: "shelf_full",
+  message: "This shelf has reached its book limit",
+} as const;

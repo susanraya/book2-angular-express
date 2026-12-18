@@ -32,6 +32,7 @@ import {
   EMAIL_ALREADY_IN_USE,
   NAME_TAKEN,
   SESSION_INVALID,
+  SHELF_FULL,
   SHELF_NOT_FOUND,
   SIGN_IN_FAILED,
   VALIDATION_ERROR,
@@ -416,6 +417,10 @@ registry.registerPath({
     },
     404: {
       description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    409: {
+      description: SHELF_FULL.message,
       content: { "application/json": { schema: ErrorOut } },
     },
   },

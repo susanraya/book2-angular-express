@@ -1,8 +1,10 @@
 // @ts-nocheck -- generated from the approved design under its plain-JavaScript contract; not hand-written TypeScript.
 
-import { Component, signal, computed } from "@angular/core";
+import { Component, inject, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { ActivatedRoute } from "@angular/router";
 
+import { api } from "@/api/client";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -108,9 +110,13 @@ const template = `
           </div>
           <div class="flex flex-wrap items-center justify-between gap-[12px] sm:col-span-2">
             <p class="text-[15px]" [style.color]="muted">{{ freeSlots() }} of {{ maxBooks }} slots free on this shelf</p>
-            <button type="submit" uiButton>
-              <ui-icon name="Plus" class="h-4 w-4" aria-hidden="true"></ui-icon>
-              Add to shelf
+            <button type="submit" uiButton [disabled]="adding()">
+              @if (adding()) {
+                <span>Adding book</span>
+              } @else {
+                <ui-icon name="Plus" class="h-4 w-4" aria-hidden="true"></ui-icon>
+                Add to shelf
+              }
             </button>
           </div>
         </form>
@@ -251,9 +257,12 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
+  private readonly route = inject(ActivatedRoute);
+
   maxBooks = 50;
   olderCount = 41;
   skeletons = [1, 2, 3, 4];
+  shelfId = signal(this.route.snapshot.paramMap.get("id") ?? "");
 
   shelfName = signal("Read in 2026");
   books = signal([
@@ -344,6 +353,7 @@ export default class Screen extends ScreenBase {
   confirmId = signal(null);
   notice = signal(null);
   loading = signal(false);
+  adding = signal(false);
 
   get muted() {
     return this.brand.neutralColor;
@@ -402,7 +412,27 @@ export default class Screen extends ScreenBase {
     this.editError.set("");
   }
 
-  addBook() {
+  formatAdded(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    return date.getDate() + " " + months[date.getMonth()] + " " + date.getFullYear();
+  }
+
+  async addBook() {
     const t = this.newTitle().trim();
     const a = this.newAuthor().trim();
     this.titleError.set(t ? "" : "Enter the book title.");
@@ -415,35 +445,53 @@ export default class Screen extends ScreenBase {
       });
       return;
     }
-    if (this.isFull()) {
+    if (this.adding()) return;
+    this.adding.set(true);
+    try {
+      const { data, error } = await api.POST("/shelves/:id/books".replace(":id", this.shelfId()), {
+        body: { title: t, author: a },
+      });
+
+      if (error) {
+        this.notice.set({
+          kind: "error",
+          text: error.message || "That book could not be added. Try again.",
+          action: null,
+        });
+        return;
+      }
+
+      if (data) {
+        const book = {
+          id: data.id,
+          title: data.title,
+          author: data.author,
+          is_read: data.isRead,
+          added: this.formatAdded(data.createdAt),
+          stale: false,
+          missing: false,
+        };
+        this.books.set([book].concat(this.books()));
+        this.newTitle.set("");
+        this.newAuthor.set("");
+        this.titleError.set("");
+        this.authorError.set("");
+        this.clearFilters();
+        this.notice.set({
+          kind: "success",
+          text: "Added " + data.title + " to " + this.shelfName() + ", marked unread.",
+          action: null,
+        });
+      }
+    } catch {
       this.notice.set({
         kind: "error",
-        text:
-          this.shelfName() + " is full at " + this.maxBooks + " books. Delete one to free a slot.",
+        text: "That book could not be added. Check your connection and try again.",
         action: null,
       });
-      return;
+    } finally {
+      this.adding.set(false);
     }
-    const book = {
-      id: "bk_" + Date.now(),
-      title: t,
-      author: a,
-      is_read: false,
-      added: "just now",
-      stale: false,
-      missing: false,
-    };
-    this.books.set([book].concat(this.books()));
-    this.newTitle.set("");
-    this.newAuthor.set("");
-    this.titleError.set("");
-    this.authorError.set("");
-    this.clearFilters();
-    this.notice.set({
-      kind: "success",
-      text: "Added " + t + " to " + this.shelfName() + ", marked unread.",
-      action: null,
-    });
   }
 
   toggleRead(b) {
