@@ -108,8 +108,17 @@ export async function addBook(
   return { ok: true, book: { id, title, author, isRead, createdAt } };
 }
 
+/** Matches a well-formed UUID, the only shape book and shelf ids ever take. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** The book row for `bookId`, only when it sits on a shelf owned by `userId`. */
 async function ownedBook(userId: string, bookId: string) {
+  if (!UUID_RE.test(bookId)) {
+    // A malformed id can never match a real book: report not found rather than let the
+    // database reject it as an invalid uuid literal.
+    return undefined;
+  }
+
   const database = await db();
   const rows = await database
     .select({
