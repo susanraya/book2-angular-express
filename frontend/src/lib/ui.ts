@@ -262,7 +262,7 @@ export class AvatarComponent {
 
 @Component({
   selector: "ui-tabs",
-  host: { class: "flex gap-1 border-b border-slate-200" },
+  host: { class: "flex flex-wrap gap-1 border-b border-slate-200" },
   template: `
     @for (tab of tabs; track tab.key) {
       <button type="button" (click)="select(tab.key)" [class]="tab.key === value ? active : idle">
