@@ -273,3 +273,203 @@ describe("Shelf screen - add a book", () => {
     expect(text).toContain("Both a title and an author are required.");
   });
 });
+
+describe("Shelf screen - edit a book's title and author", () => {
+  function bookRow(id: string, title: string, author: string, isRead = false) {
+    return {
+      id,
+      title,
+      author,
+      isRead,
+      createdAt: "2026-12-01T09:00:00.000Z",
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
+  });
+
+  it("[AC-025] saves the updated title and author when both are non-empty", async () => {
+    const originalTitle = `Original Title ${crypto.randomUUID()}`;
+    const originalAuthor = `Original Author ${crypto.randomUUID()}`;
+    const newTitle = `Updated Title ${crypto.randomUUID()}`;
+    const newAuthor = `Updated Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", originalTitle, originalAuthor)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    component.startEdit(book);
+    await fixture.whenStable();
+    expect(component.editingId()).toBe("bk-1");
+
+    component.editTitle.set(newTitle);
+    component.editAuthor.set(newAuthor);
+
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: {
+        id: "bk-1",
+        title: newTitle,
+        author: newAuthor,
+        isRead: false,
+        createdAt: book.added,
+      },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    await component.saveEdit(book);
+    await fixture.whenStable();
+
+    expect(api.PATCH).toHaveBeenCalledWith("/books/bk-1", {
+      body: { title: newTitle, author: newAuthor },
+    });
+    expect(component.editingId()).toBe(null);
+    expect(component.editError()).toBe("");
+    expect(component.books()[0].title).toBe(newTitle);
+    expect(component.books()[0].author).toBe(newAuthor);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain(newTitle);
+    expect(text).toContain(newAuthor);
+  });
+
+  it("[AC-026] rejects an edit with an empty title and leaves the book unchanged", async () => {
+    const originalTitle = `Original Title ${crypto.randomUUID()}`;
+    const originalAuthor = `Original Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", originalTitle, originalAuthor)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    component.startEdit(book);
+    await fixture.whenStable();
+
+    component.editTitle.set("");
+    component.editAuthor.set(`Someone Else ${crypto.randomUUID()}`);
+
+    await component.saveEdit(book);
+    await fixture.whenStable();
+
+    expect(api.PATCH).not.toHaveBeenCalled();
+    expect(component.editingId()).toBe("bk-1");
+    expect(component.editError()).toBe(
+      "Both a title and an author are required. Your changes are still here.",
+    );
+    expect(component.books()[0].title).toBe(originalTitle);
+    expect(component.books()[0].author).toBe(originalAuthor);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain("Both a title and an author are required. Your changes are still here.");
+  });
+
+  it("[AC-026] rejects an edit with an empty author and leaves the book unchanged", async () => {
+    const originalTitle = `Original Title ${crypto.randomUUID()}`;
+    const originalAuthor = `Original Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", originalTitle, originalAuthor)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    component.startEdit(book);
+    await fixture.whenStable();
+
+    component.editTitle.set(`Some New Title ${crypto.randomUUID()}`);
+    component.editAuthor.set("");
+
+    await component.saveEdit(book);
+    await fixture.whenStable();
+
+    expect(api.PATCH).not.toHaveBeenCalled();
+    expect(component.editingId()).toBe("bk-1");
+    expect(component.editError()).toBe(
+      "Both a title and an author are required. Your changes are still here.",
+    );
+    expect(component.books()[0].title).toBe(originalTitle);
+    expect(component.books()[0].author).toBe(originalAuthor);
+  });
+
+  it("[AC-026] surfaces the server's validation message and leaves the book unchanged", async () => {
+    const originalTitle = `Original Title ${crypto.randomUUID()}`;
+    const originalAuthor = `Original Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", originalTitle, originalAuthor)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    component.startEdit(book);
+    await fixture.whenStable();
+
+    component.editTitle.set(`Some New Title ${crypto.randomUUID()}`);
+    component.editAuthor.set(`Some New Author ${crypto.randomUUID()}`);
+
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: undefined,
+      error: { error: "validation_error", message: "Both a title and an author are required." },
+      response: { status: 400 } as Response,
+    });
+
+    await component.saveEdit(book);
+    await fixture.whenStable();
+
+    expect(component.editingId()).toBe("bk-1");
+    expect(component.editError()).toBe("Both a title and an author are required.");
+    expect(component.books()[0].title).toBe(originalTitle);
+    expect(component.books()[0].author).toBe(originalAuthor);
+  });
+
+  it("[AC-025] cancels an edit without saving, leaving the book unchanged", async () => {
+    const originalTitle = `Original Title ${crypto.randomUUID()}`;
+    const originalAuthor = `Original Author ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", originalTitle, originalAuthor)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    component.startEdit(book);
+    await fixture.whenStable();
+
+    component.editTitle.set(`Changed Title ${crypto.randomUUID()}`);
+    component.editAuthor.set(`Changed Author ${crypto.randomUUID()}`);
+    component.cancelEdit();
+    await fixture.whenStable();
+
+    expect(api.PATCH).not.toHaveBeenCalled();
+    expect(component.editingId()).toBe(null);
+    expect(component.books()[0].title).toBe(originalTitle);
+    expect(component.books()[0].author).toBe(originalAuthor);
+  });
+});

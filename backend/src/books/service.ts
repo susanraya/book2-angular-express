@@ -9,7 +9,7 @@ import { and, desc, eq } from "drizzle-orm";
 
 import type { BookPatchIn } from "../api-models.js";
 import { db } from "../db.js";
-import { BOOK_NOT_FOUND, SHELF_FULL, SHELF_NOT_FOUND } from "../errors.js";
+import { BOOK_NOT_FOUND, SHELF_FULL, SHELF_NOT_FOUND, VALIDATION_ERROR } from "../errors.js";
 import { books, shelves } from "../schema.js";
 
 /**
@@ -35,7 +35,7 @@ export type AddBookResult =
   { ok: true; book: Book } | { ok: false; error: typeof SHELF_NOT_FOUND | typeof SHELF_FULL };
 
 export type PatchBookResult =
-  { ok: true; book: Book } | { ok: false; error: typeof BOOK_NOT_FOUND };
+  { ok: true; book: Book } | { ok: false; error: typeof BOOK_NOT_FOUND | typeof VALIDATION_ERROR };
 
 export type DeleteBookResult = { ok: true } | { ok: false; error: typeof BOOK_NOT_FOUND };
 
@@ -128,14 +128,22 @@ async function ownedBook(userId: string, bookId: string) {
 
 /**
  * Edits `userId`'s book `bookId`: any of `title`, `author` and `isRead` given in `patch`
- * replace the current value, the rest stay as they are. Reports `BOOK_NOT_FOUND` when the
- * book does not exist or is not owned by `userId` (via its shelf).
+ * replace the current value, the rest stay as they are. Reports `VALIDATION_ERROR` when a
+ * given `title` or `author` is empty, and changes nothing. Reports `BOOK_NOT_FOUND` when
+ * the book does not exist or is not owned by `userId` (via its shelf).
  */
 export async function patchBook(
   userId: string,
   bookId: string,
   patch: BookPatchIn,
 ): Promise<PatchBookResult> {
+  if (patch.title !== undefined && patch.title.length === 0) {
+    return { ok: false, error: VALIDATION_ERROR };
+  }
+  if (patch.author !== undefined && patch.author.length === 0) {
+    return { ok: false, error: VALIDATION_ERROR };
+  }
+
   const existing = await ownedBook(userId, bookId);
   if (!existing) {
     return { ok: false, error: BOOK_NOT_FOUND };

@@ -189,7 +189,9 @@ const template = `
                   </p>
                 }
                 <div class="flex flex-wrap gap-[7px] sm:col-span-2">
-                  <button type="submit" uiButton size="sm">Save changes</button>
+                  <button type="submit" uiButton size="sm" [disabled]="savingEdit()">
+                    {{ savingEdit() ? 'Saving changes' : 'Save changes' }}
+                  </button>
                   <button type="button" uiButton variant="ghost" size="sm" (click)="cancelEdit()">Cancel</button>
                 </div>
               </form>
@@ -280,6 +282,7 @@ export default class Screen extends ScreenBase {
   notice = signal(null);
   loading = signal(true);
   adding = signal(false);
+  savingEdit = signal(false);
 
   constructor() {
     super();
@@ -495,19 +498,44 @@ export default class Screen extends ScreenBase {
     this.editError.set("");
   }
 
-  saveEdit(b) {
+  async saveEdit(b) {
     const t = this.editTitle().trim();
     const a = this.editAuthor().trim();
     if (!t || !a) {
       this.editError.set("Both a title and an author are required. Your changes are still here.");
       return;
     }
-    this.books.set(
-      this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { title: t, author: a }) : x)),
-    );
-    this.editingId.set(null);
-    this.editError.set("");
-    this.notice.set({ kind: "success", text: "Saved " + t + " by " + a + ".", action: null });
+    if (this.savingEdit()) return;
+    this.savingEdit.set(true);
+    try {
+      const { data, error } = await api.PATCH("/books/:id".replace(":id", b.id), {
+        body: { title: t, author: a },
+      });
+
+      if (error) {
+        this.editError.set(error.message || "That edit could not be saved. Try again.");
+        return;
+      }
+
+      if (data) {
+        this.books.set(
+          this.books().map((x) =>
+            x.id === b.id ? Object.assign({}, x, { title: data.title, author: data.author }) : x,
+          ),
+        );
+        this.editingId.set(null);
+        this.editError.set("");
+        this.notice.set({
+          kind: "success",
+          text: "Saved " + data.title + " by " + data.author + ".",
+          action: null,
+        });
+      }
+    } catch {
+      this.editError.set("That edit could not be saved. Check your connection and try again.");
+    } finally {
+      this.savingEdit.set(false);
+    }
   }
 
   askDelete(b) {

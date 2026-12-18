@@ -190,3 +190,121 @@ describe("listBooks", () => {
     expect(result.error.error).toBe("shelf_not_found");
   });
 });
+
+describe("patchBook", () => {
+  it("ac025 updates title and author and shows them in the listing", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+    const added = await addBook(userId, shelfId, "The Hobit", "J.R.R Tolkein");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+
+    const result = await patchBook(userId, added.book.id, {
+      title: "The Hobbit",
+      author: "J.R.R. Tolkien",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.book.title).toBe("The Hobbit");
+    expect(result.book.author).toBe("J.R.R. Tolkien");
+
+    const list = await listBooks(userId, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ title: "The Hobbit", author: "J.R.R. Tolkien" });
+  });
+
+  it("ac025 toggles isRead without changing title or author when not given", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+    const added = await addBook(userId, shelfId, "Dune", "Frank Herbert");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+
+    const result = await patchBook(userId, added.book.id, { isRead: true });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.book.isRead).toBe(true);
+    expect(result.book.title).toBe("Dune");
+    expect(result.book.author).toBe("Frank Herbert");
+  });
+
+  it("ac026 rejects an empty title and leaves the book unchanged", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+    const added = await addBook(userId, shelfId, "The Hobbit", "J.R.R. Tolkien");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+
+    const result = await patchBook(userId, added.book.id, {
+      title: "",
+      author: "J.R.R. Tolkien",
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("validation_error");
+
+    const list = await listBooks(userId, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ title: "The Hobbit", author: "J.R.R. Tolkien" });
+  });
+
+  it("ac026 rejects an empty author and leaves the book unchanged", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+    const added = await addBook(userId, shelfId, "The Hobbit", "J.R.R. Tolkien");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+
+    const result = await patchBook(userId, added.book.id, {
+      title: "The Hobbit",
+      author: "",
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("validation_error");
+
+    const list = await listBooks(userId, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ title: "The Hobbit", author: "J.R.R. Tolkien" });
+  });
+
+  it("ac025 returns not found for a book owned by another user, and leaves it unchanged", async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const shelfId = await createShelfRow(owner);
+    const added = await addBook(owner, shelfId, "Dune", "Frank Herbert");
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+
+    const result = await patchBook(other, added.book.id, {
+      title: "Dune Messiah",
+      author: "Frank Herbert",
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("book_not_found");
+
+    const list = await listBooks(owner, shelfId);
+    expect(list.ok).toBe(true);
+    if (!list.ok) return;
+    expect(list.books[0]).toMatchObject({ title: "Dune", author: "Frank Herbert" });
+  });
+
+  it("ac025 returns not found for a nonexistent book", async () => {
+    const userId = await createUser();
+
+    const result = await patchBook(userId, randomUUID(), { title: "X", author: "Y" });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("book_not_found");
+  });
+});
