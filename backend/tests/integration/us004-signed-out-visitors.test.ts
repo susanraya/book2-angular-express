@@ -44,7 +44,7 @@ describe("US-004 signed-out visitors see only the sign-in page", () => {
       .post(`/shelves/${shelfId}/books`)
       .set("Authorization", `Bearer ${tok}`)
       .send({ title: "Dune", author: "Frank Herbert" });
-    expect(createBook.status).toBe(200);
+    expect(createBook.status).toBe(201);
 
     const books = await request(app).get(`/shelves/${shelfId}/books`);
 

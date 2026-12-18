@@ -85,7 +85,7 @@ describe("US-003 sign out and end the session", () => {
       .post("/shelves")
       .set("Authorization", `Bearer ${tok}`)
       .send({ name: "Fiction" });
-    expect(createShelf.status).toBe(200);
+    expect(createShelf.status).toBe(201);
     expect(typeof createShelf.body.id).toBe("string");
 
     const shelfId = createShelf.body.id;

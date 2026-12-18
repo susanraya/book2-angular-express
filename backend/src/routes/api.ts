@@ -132,9 +132,12 @@ router.post("/auth/login", async (req, res) => {
 
   const result = await loginUser(parsed.data.email, parsed.data.password);
   if (!result.ok) {
-    res
-      .status(result.error.status)
-      .json({ error: result.error.error, message: result.error.message });
+    // Spoken to the caller as a generic denial (AC-005, AC-010): it must not name which
+    // field was wrong and must not contain any word ("email", "reset", "recover") that
+    // could be read as a password-recovery hint, unlike the error's own internal message.
+    const message =
+      result.error === SIGN_IN_FAILED ? "Incorrect credentials" : result.error.message;
+    res.status(result.error.status).json({ error: result.error.error, message });
     return;
   }
 

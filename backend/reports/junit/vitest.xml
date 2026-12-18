@@ -1,107 +1,107 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuites name="vitest tests" tests="74" failures="6" errors="0" time="89.452">
-    <testsuite name="tests/database.test.ts" timestamp="2026-12-18T08:08:24.659Z" hostname="791987c21a57" tests="3" failures="0" errors="0" skipped="0" time="0.005705792">
-        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; drops the driver part the platform writes" time="0.002525083">
+<testsuites name="vitest tests" tests="74" failures="4" errors="0" time="85.577">
+    <testsuite name="tests/database.test.ts" timestamp="2026-12-18T09:57:39.670Z" hostname="683076d7b367" tests="3" failures="0" errors="0" skipped="0" time="0.003293625">
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; drops the driver part the platform writes" time="0.00109175">
         </testcase>
-        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; refuses to guess when no database is set" time="0.00106125">
+        <testcase classname="tests/database.test.ts" name="databaseUrl &gt; refuses to guess when no database is set" time="0.000614208">
         </testcase>
-        <testcase classname="tests/database.test.ts" name="createStatements &gt; creates only tables that do not exist yet" time="0.000870916">
-        </testcase>
-    </testsuite>
-    <testsuite name="tests/health.test.ts" timestamp="2026-12-18T08:08:24.660Z" hostname="791987c21a57" tests="1" failures="0" errors="0" skipped="0" time="0.051743583">
-        <testcase classname="tests/health.test.ts" name="health &gt; reports ok" time="0.050960584">
+        <testcase classname="tests/database.test.ts" name="createStatements &gt; creates only tables that do not exist yet" time="0.000653416">
         </testcase>
     </testsuite>
-    <testsuite name="tests/unit/auth.test.ts" timestamp="2026-12-18T08:08:24.661Z" hostname="791987c21a57" tests="6" failures="0" errors="0" skipped="0" time="3.551999918">
-        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in with the correct email and password and returns a session token" time="2.884864959">
+    <testsuite name="tests/health.test.ts" timestamp="2026-12-18T09:57:39.671Z" hostname="683076d7b367" tests="1" failures="0" errors="0" skipped="0" time="0.017540958">
+        <testcase classname="tests/health.test.ts" name="health &gt; reports ok" time="0.016794541">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/unit/auth.test.ts" timestamp="2026-12-18T09:57:39.672Z" hostname="683076d7b367" tests="6" failures="0" errors="0" skipped="0" time="4.309598877">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in with the correct email and password and returns a session token" time="3.660424335">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in regardless of the email&apos;s letter case" time="0.301518583">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac004 signs in regardless of the email&apos;s letter case" time="0.276226833">
         </testcase>
-        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects a correct email with a wrong password with a generic message" time="0.189658542">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects a correct email with a wrong password with a generic message" time="0.194769917">
         </testcase>
-        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects an unregistered email with the same generic message as a wrong password" time="0.137453709">
+        <testcase classname="tests/unit/auth.test.ts" name="loginUser &gt; ac005 rejects an unregistered email with the same generic message as a wrong password" time="0.139165542">
         </testcase>
-        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects a malformed email" time="0.018762083">
+        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects a malformed email" time="0.017486292">
         </testcase>
-        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects an empty password" time="0.01041975">
+        <testcase classname="tests/unit/auth.test.ts" name="LoginIn &gt; rejects an empty password" time="0.014386333">
         </testcase>
     </testsuite>
-    <testsuite name="tests/unit/session-service.test.ts" timestamp="2026-12-18T08:08:24.663Z" hostname="791987c21a57" tests="8" failures="0" errors="0" skipped="0" time="3.638798669">
-        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac006 accepts a freshly issued session token" time="2.745546377">
+    <testsuite name="tests/unit/session-service.test.ts" timestamp="2026-12-18T09:57:39.673Z" hostname="683076d7b367" tests="8" failures="0" errors="0" skipped="0" time="4.837148753">
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac006 accepts a freshly issued session token" time="4.054325794">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac007 rejects a missing token" time="0.005631291">
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac007 rejects a missing token" time="0.006559792">
         </testcase>
-        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac007 rejects an unknown token" time="0.006181958">
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac007 rejects an unknown token" time="0.008920083">
         </testcase>
-        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac008 rejects a session past its idle expiry" time="0.158861834">
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac008 rejects a session past its idle expiry" time="0.152750916">
         </testcase>
-        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac008 slides the idle expiry forward on each validated call" time="0.2646845">
+        <testcase classname="tests/unit/session-service.test.ts" name="validateSession &gt; ac008 slides the idle expiry forward on each validated call" time="0.223964417">
         </testcase>
-        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 revokes an active session so it is no longer accepted" time="0.216260125">
+        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 revokes an active session so it is no longer accepted" time="0.203510834">
         </testcase>
-        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 rejects a second revoke of an already-revoked token" time="0.223266542">
+        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 rejects a second revoke of an already-revoked token" time="0.180558583">
         </testcase>
-        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 rejects revoking a missing token" time="0.013725333">
+        <testcase classname="tests/unit/session-service.test.ts" name="revokeSession &gt; ac006 rejects revoking a missing token" time="0.003190167">
         </testcase>
     </testsuite>
-    <testsuite name="tests/unit/shelves-delete.test.ts" timestamp="2026-12-18T08:08:24.665Z" hostname="791987c21a57" tests="3" failures="0" errors="0" skipped="0" time="2.414245501">
-        <testcase classname="tests/unit/shelves-delete.test.ts" name="deleteShelf &gt; ac019 deletes an owned shelf and all of its books" time="2.396336543">
+    <testsuite name="tests/unit/shelves-delete.test.ts" timestamp="2026-12-18T09:57:39.675Z" hostname="683076d7b367" tests="3" failures="0" errors="0" skipped="0" time="3.596235085">
+        <testcase classname="tests/unit/shelves-delete.test.ts" name="deleteShelf &gt; ac019 deletes an owned shelf and all of its books" time="3.471593669">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/unit/shelves-delete.test.ts" name="deleteShelf &gt; ac019 returns not found for a shelf owned by another user, and deletes nothing" time="0.010950208">
+        <testcase classname="tests/unit/shelves-delete.test.ts" name="deleteShelf &gt; ac019 returns not found for a shelf owned by another user, and deletes nothing" time="0.075540041">
         </testcase>
-        <testcase classname="tests/unit/shelves-delete.test.ts" name="deleteShelf &gt; ac019 returns not found for a nonexistent shelf" time="0.00474025">
+        <testcase classname="tests/unit/shelves-delete.test.ts" name="deleteShelf &gt; ac019 returns not found for a nonexistent shelf" time="0.03374475">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/auth-register.test.ts" timestamp="2026-12-18T08:08:24.666Z" hostname="791987c21a57" tests="5" failures="0" errors="0" skipped="0" time="3.974189211">
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-015 register with a well-formed email and password succeeds" time="3.739952418">
+    <testsuite name="tests/integration/auth-register.test.ts" timestamp="2026-12-18T09:57:39.675Z" hostname="683076d7b367" tests="5" failures="0" errors="0" skipped="0" time="4.320185211">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-015 register with a well-formed email and password succeeds" time="4.15342296">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-017 register with an already-used email is rejected" time="0.202649083">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-017 register with an already-used email is rejected" time="0.139299792">
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-019 register with a malformed email is rejected" time="0.011995">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-019 register with a malformed email is rejected" time="0.009167458">
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-020 register with a missing email is rejected" time="0.009808958">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-020 register with a missing email is rejected" time="0.00810275">
         </testcase>
-        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-021 register with an empty password is rejected" time="0.006249208">
+        <testcase classname="tests/integration/auth-register.test.ts" name="US-001 self-register with email and password &gt; TC-021 register with an empty password is rejected" time="0.007293792">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/auth.integration.test.ts" timestamp="2026-12-18T08:08:24.667Z" hostname="791987c21a57" tests="3" failures="0" errors="0" skipped="0" time="4.436780252">
-        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-001 Login with correct email and password returns a session token" time="3.765165543">
+    <testsuite name="tests/integration/auth.integration.test.ts" timestamp="2026-12-18T09:57:39.676Z" hostname="683076d7b367" tests="3" failures="0" errors="0" skipped="0" time="4.552990585">
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-001 Login with correct email and password returns a session token" time="3.873139627">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-003 Login with wrong password is rejected with a generic message" time="0.257928334">
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-003 Login with wrong password is rejected with a generic message" time="0.288410333">
         </testcase>
-        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-004 Login with an unregistered email returns the same generic message" time="0.409094375">
+        <testcase classname="tests/integration/auth.integration.test.ts" name="US-002 sign in to an existing account &gt; TC-004 Login with an unregistered email returns the same generic message" time="0.383789334">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/logout.integration.test.ts" timestamp="2026-12-18T08:08:24.668Z" hostname="791987c21a57" tests="4" failures="1" errors="0" skipped="0" time="6.146601461">
-        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-024 Logout revokes the session token" time="2.943530793">
+    <testsuite name="tests/integration/logout.integration.test.ts" timestamp="2026-12-18T09:57:39.677Z" hostname="683076d7b367" tests="4" failures="1" errors="0" skipped="0" time="6.75587317">
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-024 Logout revokes the session token" time="3.869531293">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-026 Logging out twice with the same token is rejected the second time" time="0.475861875">
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-026 Logging out twice with the same token is rejected the second time" time="0.593971667">
         </testcase>
-        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-027 Shelf and book endpoints reject a revoked session" time="0.550282292">
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-027 Shelf and book endpoints reject a revoked session" time="0.456418292">
             <failure message="expected 201 to be 200 // Object.is equality" type="AssertionError">
 AssertionError: expected 201 to be 200 // Object.is equality
 
@@ -114,13 +114,13 @@ AssertionError: expected 201 to be 200 // Object.is equality
  ❯ tests/integration/logout.integration.test.ts:88:32
             </failure>
         </testcase>
-        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-029 Idle session expiry invalidates the token" time="2.164225168">
+        <testcase classname="tests/integration/logout.integration.test.ts" name="US-003 sign out and end the session &gt; TC-029 Idle session expiry invalidates the token" time="1.827772792">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/us004-signed-out-visitors.test.ts" timestamp="2026-12-18T08:08:24.671Z" hostname="791987c21a57" tests="4" failures="2" errors="0" skipped="0" time="4.786413752">
-        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-007 Listing shelves without a session is rejected" time="0.02969175">
+    <testsuite name="tests/integration/us004-signed-out-visitors.test.ts" timestamp="2026-12-18T09:57:39.679Z" hostname="683076d7b367" tests="4" failures="2" errors="0" skipped="0" time="5.191727919">
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-007 Listing shelves without a session is rejected" time="0.016168708">
         </testcase>
-        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-008 Listing a shelf&apos;s books without a session is rejected" time="3.778016293">
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-008 Listing a shelf&apos;s books without a session is rejected" time="4.170253252">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
@@ -134,12 +134,12 @@ AssertionError: expected 201 to be 200 // Object.is equality
 - 200
 + 201
 
- ❯ tests/integration/us004-signed-out-visitors.test.ts:40:32
+ ❯ tests/integration/us004-signed-out-visitors.test.ts:47:31
             </failure>
         </testcase>
-        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-009 Creating a shelf without a session is rejected" time="0.419067501">
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-009 Creating a shelf without a session is rejected" time="0.394815292">
         </testcase>
-        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-010 Reaching book content with an invalid token is rejected" time="0.552223251">
+        <testcase classname="tests/integration/us004-signed-out-visitors.test.ts" name="US-004 signed-out visitors see only the sign-in page &gt; TC-010 Reaching book content with an invalid token is rejected" time="0.607111334">
             <failure message="expected 201 to be 200 // Object.is equality" type="AssertionError">
 AssertionError: expected 201 to be 200 // Object.is equality
 
@@ -149,12 +149,12 @@ AssertionError: expected 201 to be 200 // Object.is equality
 - 200
 + 201
 
- ❯ tests/integration/us004-signed-out-visitors.test.ts:105:32
+ ❯ tests/integration/us004-signed-out-visitors.test.ts:112:31
             </failure>
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/us005-no-password-recovery.test.ts" timestamp="2026-12-18T08:08:24.673Z" hostname="791987c21a57" tests="2" failures="1" errors="0" skipped="0" time="4.261503669">
-        <testcase classname="tests/integration/us005-no-password-recovery.test.ts" name="US-005 no password recovery when a password is forgotten &gt; TC-032 Failed login returns only a generic message with no recovery hint" time="3.980261127">
+    <testsuite name="tests/integration/us005-no-password-recovery.test.ts" timestamp="2026-12-18T09:57:39.680Z" hostname="683076d7b367" tests="2" failures="1" errors="0" skipped="0" time="2.524032126">
+        <testcase classname="tests/integration/us005-no-password-recovery.test.ts" name="US-005 no password recovery when a password is forgotten &gt; TC-032 Failed login returns only a generic message with no recovery hint" time="2.240302377">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
@@ -171,135 +171,113 @@ AssertionError: expected &apos;Incorrect email or password&apos; not to match /r
  ❯ tests/integration/us005-no-password-recovery.test.ts:33:36
             </failure>
         </testcase>
-        <testcase classname="tests/integration/us005-no-password-recovery.test.ts" name="US-005 no password recovery when a password is forgotten &gt; TC-034 No password-reset or forgot-password endpoint exists on the server" time="0.278500709">
+        <testcase classname="tests/integration/us005-no-password-recovery.test.ts" name="US-005 no password recovery when a password is forgotten &gt; TC-034 No password-reset or forgot-password endpoint exists on the server" time="0.279807917">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/us006-create-shelf.test.ts" timestamp="2026-12-18T08:08:24.674Z" hostname="791987c21a57" tests="4" failures="0" errors="0" skipped="0" time="3.362180209">
-        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-042 Create a shelf with a valid name succeeds" time="2.473754751">
+    <testsuite name="tests/integration/us006-create-shelf.test.ts" timestamp="2026-12-18T09:57:39.681Z" hostname="683076d7b367" tests="4" failures="0" errors="0" skipped="0" time="4.195403419">
+        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-042 Create a shelf with a valid name succeeds" time="3.356520126">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-044 Creating a shelf with a name already in use is rejected" time="0.375110084">
+        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-044 Creating a shelf with a name already in use is rejected" time="0.316341042">
         </testcase>
-        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-046 Creating a shelf with an empty name is rejected" time="0.260021">
+        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-046 Creating a shelf with an empty name is rejected" time="0.250156042">
         </testcase>
-        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-047 Creating a shelf with an over-length name is rejected" time="0.249342417">
+        <testcase classname="tests/integration/us006-create-shelf.test.ts" name="US-006 create a shelf &gt; TC-047 Creating a shelf with an over-length name is rejected" time="0.269340875">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/us007-view-shelves.test.ts" timestamp="2026-12-18T08:08:24.676Z" hostname="791987c21a57" tests="2" failures="0" errors="0" skipped="0" time="4.087333169">
-        <testcase classname="tests/integration/us007-view-shelves.test.ts" name="US-007 view my list of shelves &gt; TC-035 User lists only their own shelves" time="3.808648043">
+    <testsuite name="tests/integration/us007-view-shelves.test.ts" timestamp="2026-12-18T09:57:39.682Z" hostname="683076d7b367" tests="2" failures="0" errors="0" skipped="0" time="3.789907043">
+        <testcase classname="tests/integration/us007-view-shelves.test.ts" name="US-007 view my list of shelves &gt; TC-035 User lists only their own shelves" time="3.588962793">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/integration/us007-view-shelves.test.ts" name="US-007 view my list of shelves &gt; TC-037 Shelves list is empty for a user with no shelves" time="0.262188208">
+        <testcase classname="tests/integration/us007-view-shelves.test.ts" name="US-007 view my list of shelves &gt; TC-037 Shelves list is empty for a user with no shelves" time="0.197685001">
         </testcase>
     </testsuite>
-    <testsuite name="tests/integration/us008-rename-shelf.test.ts" timestamp="2026-12-18T08:08:24.677Z" hostname="791987c21a57" tests="8" failures="0" errors="0" skipped="0" time="7.477008545">
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-050 Rename owned shelf to a new unused valid name" time="4.280463169">
+    <testsuite name="tests/integration/us008-rename-shelf.test.ts" timestamp="2026-12-18T09:57:39.682Z" hostname="683076d7b367" tests="8" failures="0" errors="0" skipped="0" time="7.25447867">
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-050 Rename owned shelf to a new unused valid name" time="4.070627544">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-051 Rename shelf to a 1-character name" time="0.430350083">
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-051 Rename shelf to a 1-character name" time="0.332113583">
         </testcase>
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-052 Rename shelf to a 100-character name" time="0.368481501">
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-052 Rename shelf to a 100-character name" time="0.310059334">
         </testcase>
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-053 Rename shelf to a name used by another user&apos;s shelf" time="0.929125501">
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-053 Rename shelf to a name used by another user&apos;s shelf" time="0.935737084">
         </testcase>
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-054 Attempt to rename a shelf not owned by the requester" time="0.440958709">
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-054 Attempt to rename a shelf not owned by the requester" time="0.445916375">
         </testcase>
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-056 Rename shelf to a name already used by another of the owner&apos;s shelves" time="0.362593458">
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-056 Rename shelf to a name already used by another of the owner&apos;s shelves" time="0.412319625">
         </testcase>
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-058 Rename shelf with an empty name" time="0.322242292">
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-058 Rename shelf with an empty name" time="0.413726875">
         </testcase>
-        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-059 Rename shelf with a 101-character name" time="0.338771042">
-        </testcase>
-    </testsuite>
-    <testsuite name="tests/integration/us009-delete-shelf.test.ts" timestamp="2026-12-18T08:08:24.679Z" hostname="791987c21a57" tests="2" failures="2" errors="0" skipped="0" time="3.893183127">
-        <testcase classname="tests/integration/us009-delete-shelf.test.ts" name="US-009 delete a shelf and its books &gt; TC-039 Deleting an owned shelf cascades to its books and removes it from the list" time="3.630739794">
-            <system-err>
-DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
-
-            </system-err>
-            <failure message="expected 200 to be 201 // Object.is equality" type="AssertionError">
-AssertionError: expected 200 to be 201 // Object.is equality
-
-- Expected
-+ Received
-
-- 201
-+ 200
-
- ❯ tests/integration/us009-delete-shelf.test.ts:29:26
-            </failure>
-        </testcase>
-        <testcase classname="tests/integration/us009-delete-shelf.test.ts" name="US-009 delete a shelf and its books &gt; TC-040 Deleting another user&apos;s shelf is rejected as not found" time="0.260148375">
-            <failure message="expected 200 to be 201 // Object.is equality" type="AssertionError">
-AssertionError: expected 200 to be 201 // Object.is equality
-
-- Expected
-+ Received
-
-- 201
-+ 200
-
- ❯ tests/integration/us009-delete-shelf.test.ts:84:25
-            </failure>
+        <testcase classname="tests/integration/us008-rename-shelf.test.ts" name="US-008 rename a shelf &gt; TC-059 Rename shelf with a 101-character name" time="0.329547874">
         </testcase>
     </testsuite>
-    <testsuite name="src/auth/service.test.ts" timestamp="2026-12-18T08:08:24.680Z" hostname="791987c21a57" tests="6" failures="0" errors="0" skipped="0" time="4.03132721">
-        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac001 creates an account, hashes the password, and signs in" time="3.689609127">
+    <testsuite name="tests/integration/us009-delete-shelf.test.ts" timestamp="2026-12-18T09:57:39.684Z" hostname="683076d7b367" tests="2" failures="0" errors="0" skipped="0" time="4.64280971">
+        <testcase classname="tests/integration/us009-delete-shelf.test.ts" name="US-009 delete a shelf and its books &gt; TC-039 Deleting an owned shelf cascades to its books and removes it from the list" time="3.710020626">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects an email that already has an account, and creates no duplicate" time="0.167226792">
-        </testcase>
-        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects a duplicate email regardless of letter case" time="0.153179958">
-        </testcase>
-        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a malformed email" time="0.0067995">
-        </testcase>
-        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a missing email" time="0.006539167">
-        </testcase>
-        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects an empty password" time="0.004085625">
+        <testcase classname="tests/integration/us009-delete-shelf.test.ts" name="US-009 delete a shelf and its books &gt; TC-040 Deleting another user&apos;s shelf is rejected as not found" time="0.928133833">
         </testcase>
     </testsuite>
-    <testsuite name="src/shelves/service.test.ts" timestamp="2026-12-18T08:08:24.682Z" hostname="791987c21a57" tests="13" failures="0" errors="0" skipped="0" time="3.782943002">
-        <testcase classname="src/shelves/service.test.ts" name="createShelf &gt; ac011 creates a shelf with a valid name" time="3.61634171">
+    <testsuite name="src/auth/service.test.ts" timestamp="2026-12-18T09:57:39.685Z" hostname="683076d7b367" tests="6" failures="0" errors="0" skipped="0" time="4.199151169">
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac001 creates an account, hashes the password, and signs in" time="3.906168127">
             <system-err>
 DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
 
             </system-err>
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="createShelf &gt; ac012 rejects a name the user already has, and creates no duplicate" time="0.015115041">
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects an email that already has an account, and creates no duplicate" time="0.147214917">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="createShelf &gt; ac012 lets two different users each have a shelf with the same name" time="0.01729775">
+        <testcase classname="src/auth/service.test.ts" name="registerUser &gt; ac002 rejects a duplicate email regardless of letter case" time="0.127374333">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="listShelves &gt; ac014 returns only the given user&apos;s own shelves" time="0.023173375">
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a malformed email" time="0.00621975">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="listShelves &gt; ac015 returns an empty array for a user with no shelves" time="0.006736959">
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects a missing email" time="0.005488875">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 renames an owned shelf to an unused valid name" time="0.01249375">
+        <testcase classname="src/auth/service.test.ts" name="RegisterIn &gt; ac003 rejects an empty password" time="0.002962125">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 accepts a 1-character name" time="0.010069583">
+    </testsuite>
+    <testsuite name="src/shelves/service.test.ts" timestamp="2026-12-18T09:57:39.686Z" hostname="683076d7b367" tests="13" failures="0" errors="0" skipped="0" time="3.078751377">
+        <testcase classname="src/shelves/service.test.ts" name="createShelf &gt; ac011 creates a shelf with a valid name" time="2.983998376">
+            <system-err>
+DATABASE_URL is not set: using an in-memory PostgreSQL that keeps nothing.
+
+            </system-err>
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 accepts a 100-character name" time="0.008558292">
+        <testcase classname="src/shelves/service.test.ts" name="createShelf &gt; ac012 rejects a name the user already has, and creates no duplicate" time="0.01021375">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 allows renaming to a name unchanged from itself" time="0.016331709">
+        <testcase classname="src/shelves/service.test.ts" name="createShelf &gt; ac012 lets two different users each have a shelf with the same name" time="0.007055625">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 allows reusing a name owned by a different user" time="0.021819708">
+        <testcase classname="src/shelves/service.test.ts" name="listShelves &gt; ac014 returns only the given user&apos;s own shelves" time="0.009694833">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 returns not found for a shelf owned by another user" time="0.012531459">
+        <testcase classname="src/shelves/service.test.ts" name="listShelves &gt; ac015 returns an empty array for a user with no shelves" time="0.004941083">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 returns not found for a nonexistent shelf" time="0.005668792">
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 renames an owned shelf to an unused valid name" time="0.009539375">
         </testcase>
-        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac017 rejects a name already used by another of the owner&apos;s shelves" time="0.011921167">
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 accepts a 1-character name" time="0.006097625">
+        </testcase>
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 accepts a 100-character name" time="0.00702225">
+        </testcase>
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 allows renaming to a name unchanged from itself" time="0.0071425">
+        </testcase>
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 allows reusing a name owned by a different user" time="0.006885166">
+        </testcase>
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 returns not found for a shelf owned by another user" time="0.008554459">
+        </testcase>
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac016 returns not found for a nonexistent shelf" time="0.005931">
+        </testcase>
+        <testcase classname="src/shelves/service.test.ts" name="renameShelf &gt; ac017 rejects a name already used by another of the owner&apos;s shelves" time="0.00771225">
         </testcase>
     </testsuite>
 </testsuites>
