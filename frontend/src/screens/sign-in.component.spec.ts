@@ -215,4 +215,157 @@ describe("Sign in / register screen", () => {
       "recovered and the shelves behind it stay locked. Keep yours in a password manager.",
     );
   });
+
+  function expectNoPaymentUi(fixture: ReturnType<typeof TestBed.createComponent>) {
+    const rawText = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    // The footer's approved statement that the app is free is the one place the
+    // words "pay"/"card" are expected to appear, precisely because it denies them.
+    const text = rawText
+      .replace("No payments, no subscriptions, no card ever asked for.", "")
+      .toLowerCase();
+
+    const forbiddenPhrases = [
+      "enter payment",
+      "payment details",
+      "payment method",
+      "billing address",
+      "billing information",
+      "subscribe now",
+      "start your subscription",
+      "start a free trial",
+      "free trial",
+      "upgrade to",
+      "upgrade now",
+      "premium plan",
+      "choose a plan",
+      "credit card",
+      "card number",
+      "cvv",
+      "checkout",
+      "pricing",
+      "$",
+    ];
+    for (const phrase of forbiddenPhrases) {
+      expect(text).not.toContain(phrase);
+    }
+
+    const forbiddenTestIds = [
+      "pay-btn",
+      "payment-form",
+      "billing-info",
+      "subscribe-btn",
+      "card-number",
+      "checkout-btn",
+      "upgrade-btn",
+      "pricing-table",
+    ];
+    for (const testId of forbiddenTestIds) {
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`),
+      ).toBeNull();
+    }
+  }
+
+  it("[AC-034] shows no billing, payment or subscription UI on the initial sign-in screen", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    component.understands.set(false);
+    await fixture.whenStable();
+
+    expectNoPaymentUi(fixture);
+    expect(fixture.nativeElement.textContent).toContain(
+      "No payments, no subscriptions, no card ever asked for.",
+    );
+  });
+
+  it("[AC-034] shows no billing, payment or subscription UI on the register screen", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("register");
+    await fixture.whenStable();
+
+    expectNoPaymentUi(fixture);
+  });
+
+  it("[AC-034] shows no billing, payment or subscription UI while a submission is in flight", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    let resolveCall: (value: unknown) => void = () => {};
+    vi.mocked(api.POST).mockReturnValue(
+      new Promise((resolve) => {
+        resolveCall = resolve;
+      }) as any,
+    );
+
+    component.email.set(`visitor.${crypto.randomUUID()}@example.com`);
+    component.password.set("a-strong-password");
+    const submitPromise = component.submit();
+    await fixture.whenStable();
+
+    expectNoPaymentUi(fixture);
+
+    resolveCall({
+      data: undefined,
+      error: { error: "invalid_credentials", message: "Incorrect email or password" },
+      response: { status: 401 } as Response,
+    });
+    await submitPromise;
+    await fixture.whenStable();
+  });
+
+  it("[AC-034] shows no billing, payment or subscription UI after a failed sign-in", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    await fixture.whenStable();
+
+    vi.mocked(api.POST).mockResolvedValue({
+      data: undefined,
+      error: { error: "invalid_credentials", message: "Incorrect email or password" },
+      response: { status: 401 } as Response,
+    });
+
+    component.email.set(`visitor.${crypto.randomUUID()}@example.com`);
+    component.password.set("a-wrong-password");
+    await component.submit();
+    await fixture.whenStable();
+
+    expectNoPaymentUi(fixture);
+  });
+
+  it("[AC-034] shows no billing, payment or subscription UI after signing in successfully", async () => {
+    const { fixture, component } = await setup();
+    component.mode.set("signin");
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, "navigateByUrl").mockResolvedValue(true);
+
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { sessionToken: crypto.randomUUID() },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    component.email.set(`reader.${crypto.randomUUID()}@example.com`);
+    component.password.set("a-strong-password");
+    await component.submit();
+    await fixture.whenStable();
+
+    expectNoPaymentUi(fixture);
+  });
+
+  it("[AC-034] shows no billing, payment or subscription UI after registering successfully", async () => {
+    const { fixture, component } = await setup();
+    const email = `new.reader+${crypto.randomUUID()}@example.com`;
+
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { userId: crypto.randomUUID(), email, sessionToken: crypto.randomUUID() },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    component.email.set(email);
+    component.password.set("a-strong-password");
+    await component.submit();
+    await fixture.whenStable();
+
+    expectNoPaymentUi(fixture);
+  });
 });

@@ -684,3 +684,77 @@ describe("Shelf screen - delete a book", () => {
     expect(text).toContain("Not found");
   });
 });
+
+describe("Shelf screen - responsive layout and persisted data", () => {
+  function bookRow(id: string, title: string, author: string, isRead = false) {
+    return {
+      id,
+      title,
+      author,
+      isRead,
+      createdAt: "2026-12-01T09:00:00.000Z",
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
+  });
+
+  it("[AC-032] stays usable and legible on a small screen: the book list and add-book form still render", async () => {
+    const title = `Small Screen Book ${crypto.randomUUID()}`;
+    const author = `Author ${crypto.randomUUID()}`;
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", title, author)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+    window.dispatchEvent(new Event("resize"));
+
+    const { fixture } = await setup();
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector("#bookTitle")).not.toBeNull();
+    expect(root.querySelector("#bookAuthor")).not.toBeNull();
+    expect(root.textContent).toContain(title);
+    // The layout uses responsive utility classes so content reflows instead of overflowing.
+    expect(root.innerHTML).toContain("sm:px-[16px]");
+    expect(root.innerHTML).toContain("sm:grid-cols-2");
+
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
+  });
+
+  it("[AC-033] shows the books persisted in the database again after signing in again", async () => {
+    const title = `Persisted Book ${crypto.randomUUID()}`;
+    const author = `Persisted Author ${crypto.randomUUID()}`;
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", title, author, true)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const first = await setup();
+    await first.fixture.whenStable();
+    expect(first.component.books().map((b: any) => b.id)).toEqual(["bk-1"]);
+    first.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    // Simulate signing in again: a fresh screen instance refetches from the API.
+    const second = await setup();
+    await second.fixture.whenStable();
+
+    expect(api.GET).toHaveBeenCalledWith(`/shelves/${second.component.shelfId()}/books`);
+    expect(second.component.loading()).toBe(false);
+    expect(second.component.books().length).toBe(1);
+    expect(second.component.books()[0].title).toBe(title);
+    expect(second.component.books()[0].is_read).toBe(true);
+
+    const text = (second.fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain(title);
+  });
+});

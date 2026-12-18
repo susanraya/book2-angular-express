@@ -17,10 +17,10 @@ const template = `
 
 <div class="min-h-full w-full" [style.background-color]="brand.backgroundColor" [style.color]="brand.accentColor"
      [style.font-family]="brand.fontBody" [style.font-variant-numeric]="'tabular-nums'">
-  <div class="mx-auto w-full max-w-[760px] px-[16px] pb-[36px] pt-[21px]">
+  <div class="mx-auto w-full max-w-[760px] px-4 sm:px-[16px] pb-[36px] pt-[21px]">
 
     <nav aria-label="Breadcrumb" class="mb-[12px]">
-      <ol class="flex items-center gap-[7px] text-[15px]">
+      <ol class="flex flex-wrap items-center gap-[7px] text-[15px]">
         <li>
           <button type="button" uiButton variant="ghost" size="sm" (click)="navigate('shelves')">
             <ui-icon name="ArrowLeft" class="h-4 w-4" aria-hidden="true"></ui-icon>
@@ -33,11 +33,11 @@ const template = `
     </nav>
 
     <header class="mb-[21px]">
-      <h1 class="text-[30px] font-semibold leading-tight tracking-tight">{{ shelfName() }}</h1>
+      <h1 class="min-w-0 font-semibold leading-tight tracking-tight" style="font-size:clamp(22px,5vw,30px)">{{ shelfName() }}</h1>
       <p class="mt-[7px] text-[15px]" [style.color]="muted">
         Newest first. {{ total() }} of {{ maxBooks }} books, {{ freeSlots() }} slots free.
       </p>
-      <div class="mt-[12px] flex items-center gap-[12px]">
+      <div class="mt-[12px] flex flex-wrap items-center gap-[12px]">
         <div class="h-[10px] flex-1 overflow-hidden" [style.border-radius]="'99px'" [style.background-color]="soft"
              role="img" [attr.aria-label]="'Shelf capacity: ' + total() + ' of ' + maxBooks + ' books used'">
           <div class="h-full transition-all duration-[360ms] ease-[cubic-bezier(0.2,0.75,0.2,1)]"

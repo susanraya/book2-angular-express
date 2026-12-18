@@ -362,4 +362,59 @@ describe("My shelves screen", () => {
     expect(component.shelves().length).toBe(1);
     expect(component.confirmId()).toBe(shelf.id);
   });
+
+  it("[AC-032] stays usable and legible on a small screen: the create form and shelf actions still render", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [{ id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" }],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+    window.dispatchEvent(new Event("resize"));
+
+    const { fixture } = await setup();
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector("#shelf-name")).not.toBeNull();
+    expect(root.querySelector("#shelf-search")).not.toBeNull();
+    expect(root.textContent).toContain("Reading now");
+    // The layout uses responsive utility classes so content reflows instead of overflowing.
+    expect(root.innerHTML).toContain("sm:px-6");
+    expect(root.innerHTML).toContain("sm:flex-row");
+
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
+  });
+
+  it("[AC-033] shows the shelves persisted in the database again after signing in again", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [
+        { id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" },
+        { id: "sh-2", name: "Poetry, slowly", createdAt: "2026-11-18T09:00:00.000Z" },
+      ],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const first = await setup();
+    await first.fixture.whenStable();
+    expect(first.component.shelves().map((s: any) => s.name)).toEqual([
+      "Reading now",
+      "Poetry, slowly",
+    ]);
+    first.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    // Simulate signing in again: a fresh screen instance refetches from the API.
+    const second = await setup();
+    await second.fixture.whenStable();
+
+    expect(api.GET).toHaveBeenCalledWith("/shelves");
+    expect(second.component.status()).toBe("ready");
+    expect(second.component.shelves().map((s: any) => s.name)).toEqual([
+      "Reading now",
+      "Poetry, slowly",
+    ]);
+  });
 });

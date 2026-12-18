@@ -26,16 +26,16 @@ const template = `
 </style>
 
 <div class="min-h-screen w-full" [style.background-color]="brand.backgroundColor" [style.color]="brand.primaryColor" [style.font-family]="brand.fontBody">
-  <div class="mx-auto w-full max-w-3xl px-5" style="padding-top:36px;padding-bottom:36px">
+  <div class="mx-auto w-full max-w-3xl px-4 sm:px-6" style="padding-top:clamp(20px,4vw,36px);padding-bottom:clamp(20px,4vw,36px)">
 
     <header class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 class="font-semibold tracking-tight" style="font-size:32px;line-height:1.2">My shelves</h1>
+      <div class="min-w-0">
+        <h1 class="font-semibold tracking-tight" style="font-size:clamp(24px,5vw,32px);line-height:1.2">My shelves</h1>
         <p class="mt-2" style="font-size:15px" [style.color]="muted">
           Signed in as {{ userEmail }}. Only your own shelves and books are shown here.
         </p>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <span class="inline-flex items-center gap-2 px-4 py-2" style="font-size:15px;border-radius:99px" [style.color]="muted" [style.border]="hairline">
           <ui-icon name="Clock" class="h-4 w-4" aria-hidden="true"></ui-icon>
           Synced {{ lastSynced() }}
