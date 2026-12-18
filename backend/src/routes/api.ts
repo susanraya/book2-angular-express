@@ -6,7 +6,6 @@
  * Every handler is a stub returning a placeholder. The shape comes from the approved
  * API spec; the behaviour does not exist yet.
  */
-import { eq } from "drizzle-orm";
 import { Router, type Request } from "express";
 import { z } from "zod";
 
@@ -22,7 +21,6 @@ import {
 } from "../api-models.js";
 import { loginUser, registerUser } from "../auth/service.js";
 import { bearerToken, requireSession, revokeSession } from "../auth/session.js";
-import { db } from "../db.js";
 import {
   EMAIL_ALREADY_IN_USE,
   NAME_TAKEN,
@@ -31,8 +29,7 @@ import {
   VALIDATION_ERROR,
 } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
-import { shelves } from "../schema.js";
-import { createShelf } from "../shelves/service.js";
+import { createShelf, listShelves } from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 /** The user id `requireSession` attached to a request whose session was validated. */
@@ -186,11 +183,7 @@ registry.registerPath({
   },
 });
 router.get("/shelves", requireSession, async (req, res) => {
-  const database = await db();
-  const rows = await database
-    .select({ id: shelves.id, name: shelves.name, createdAt: shelves.createdAt })
-    .from(shelves)
-    .where(eq(shelves.userId, sessionUserId(req)));
+  const rows = await listShelves(sessionUserId(req));
 
   res.status(200).json(
     rows.map((row) => ({

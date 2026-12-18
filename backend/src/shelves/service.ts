@@ -16,6 +16,21 @@ export type CreateShelfResult =
   { ok: true; shelf: Shelf } | { ok: false; error: typeof NAME_TAKEN };
 
 /**
+ * Lists `userId`'s own shelves. Never another user's. An empty array when the user has
+ * created none yet.
+ */
+export async function listShelves(userId: string): Promise<Shelf[]> {
+  const database = await db();
+
+  const rows = await database
+    .select({ id: shelves.id, name: shelves.name, createdAt: shelves.createdAt })
+    .from(shelves)
+    .where(eq(shelves.userId, userId));
+
+  return rows;
+}
+
+/**
  * Creates a shelf named `name` for `userId`. Reports `NAME_TAKEN` instead, and creates
  * nothing, when that user already has a shelf with that exact name.
  */

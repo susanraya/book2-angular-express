@@ -270,20 +270,17 @@ export default class Screen extends ScreenBase {
   confirmId = signal(null);
   justAdded = signal(null);
   creating = signal(false);
-  status = signal("ready");
+  status = signal("loading");
   notice = signal(true);
   toast = signal("");
-  failNext = signal(true);
-  lastSynced = signal("09:41");
+  lastSynced = signal("");
 
-  shelves = signal([
-    { id: "sh-41", name: "Reading now", books: 7, created: "12 Dec 2026" },
-    { id: "sh-39", name: "Borrowed from Mira", books: 3, created: "2 Dec 2026" },
-    { id: "sh-37", name: "Reread someday", books: 0, created: "9 Nov 2026" },
-    { id: "sh-28", name: "Poetry, slowly", books: 12, created: "18 Sep 2026" },
-    { id: "sh-19", name: "Databases and systems", books: 23, created: "14 Jul 2026" },
-    { id: "sh-04", name: "Finished in 2026", books: 50, created: "3 Jan 2026" },
-  ]);
+  shelves = signal([]);
+
+  constructor() {
+    super();
+    void this.loadShelves();
+  }
 
   get hairline() {
     return "1px solid " + this.brand.primaryColor + "1A";
@@ -429,16 +426,37 @@ export default class Screen extends ScreenBase {
   }
 
   reload() {
+    void this.loadShelves();
+  }
+
+  async loadShelves() {
     this.status.set("loading");
-    setTimeout(() => {
-      if (this.failNext()) {
-        this.failNext.set(false);
+    try {
+      const { data, error } = await api.GET("/shelves");
+      if (error) {
         this.status.set("error");
         return;
       }
-      this.lastSynced.set("09:58");
+      this.shelves.set(
+        (data ?? []).map((s) => ({
+          id: s.id,
+          name: s.name,
+          books: 0,
+          created: this.formatCreated(s.createdAt),
+        })),
+      );
+      this.lastSynced.set(this.currentTime());
       this.status.set("ready");
-    }, 800);
+    } catch {
+      this.status.set("error");
+    }
+  }
+
+  currentTime() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    return hh + ":" + mm;
   }
 
   async signOut() {

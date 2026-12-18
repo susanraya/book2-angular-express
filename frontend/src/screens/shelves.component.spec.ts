@@ -8,7 +8,7 @@ import { getSessionToken, setSessionToken } from "@/lib/api";
 import Screen from "./shelves.component";
 
 vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn() },
+  api: { POST: vi.fn(), GET: vi.fn() },
 }));
 
 async function setup() {
@@ -22,7 +22,74 @@ async function setup() {
 describe("My shelves screen", () => {
   beforeEach(() => {
     vi.mocked(api.POST).mockReset();
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
     window.localStorage.clear();
+  });
+
+  it("[AC-014] loads and shows only the signed-in user's own shelves", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [
+        { id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" },
+        { id: "sh-2", name: "Poetry, slowly", createdAt: "2026-11-18T09:00:00.000Z" },
+      ],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    expect(api.GET).toHaveBeenCalledWith("/shelves");
+    expect(component.status()).toBe("ready");
+    expect(component.shelves().length).toBe(2);
+    expect(component.shelves().map((s: any) => s.name)).toEqual(["Reading now", "Poetry, slowly"]);
+  });
+
+  it("[AC-015] shows an empty state inviting shelf creation when there are no shelves", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    expect(component.status()).toBe("ready");
+    expect(component.shelves().length).toBe(0);
+    expect(component.filtered().length).toBe(0);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain("Your first shelf is one name away");
+    expect(text).toContain("Name a shelf");
+  });
+
+  it("[AC-014] shows an error state and lets the user try again when the list does not come back", async () => {
+    vi.mocked(api.GET).mockResolvedValueOnce({
+      data: undefined,
+      error: { error: "server_error", message: "boom" },
+      response: { status: 500 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    expect(component.status()).toBe("error");
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [{ id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" }],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    await component.reload();
+    await fixture.whenStable();
+
+    expect(component.status()).toBe("ready");
+    expect(component.shelves().length).toBe(1);
   });
 
   it("[AC-006] signing out calls the logout endpoint, clears the session token, and returns to sign-in", async () => {
