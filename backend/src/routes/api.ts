@@ -6,23 +6,33 @@
  * Every handler is a stub returning a placeholder. The shape comes from the approved
  * API spec; the behaviour does not exist yet.
  */
-import { randomUUID } from "node:crypto";
-
 import { eq } from "drizzle-orm";
 import { Router, type Request } from "express";
+import { z } from "zod";
 
-import { RegisterIn, RegisterOut, LoginIn, LoginOut, LogoutOut, ErrorOut } from "../api-models.js";
+import {
+  RegisterIn,
+  RegisterOut,
+  LoginIn,
+  LoginOut,
+  LogoutOut,
+  ShelfIn,
+  ShelfOut,
+  ErrorOut,
+} from "../api-models.js";
 import { loginUser, registerUser } from "../auth/service.js";
 import { bearerToken, requireSession, revokeSession } from "../auth/session.js";
 import { db } from "../db.js";
 import {
   EMAIL_ALREADY_IN_USE,
+  NAME_TAKEN,
   SESSION_INVALID,
   SIGN_IN_FAILED,
   VALIDATION_ERROR,
 } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { shelves } from "../schema.js";
+import { createShelf } from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 /** The user id `requireSession` attached to a request whose session was validated. */
@@ -164,7 +174,16 @@ registry.registerPath({
   path: "/shelves",
   operationId: "get_shelves",
   summary: "List the authenticated user's own shelves. Empty array when none exist.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The authenticated user's shelves",
+      content: { "application/json": { schema: z.array(ShelfOut) } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
 router.get("/shelves", requireSession, async (req, res) => {
   const database = await db();
@@ -189,23 +208,50 @@ registry.registerPath({
   operationId: "post_shelves",
   summary:
     "Create a shelf with a name of 1-100 characters. Rejects duplicate name as 'name is taken' and empty/over-length as validation.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: ShelfIn } } },
+  },
+  responses: {
+    201: {
+      description: "Shelf created",
+      content: { "application/json": { schema: ShelfOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    409: {
+      description: NAME_TAKEN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
 router.post("/shelves", requireSession, async (req, res) => {
-  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
-  if (!name || name.length > 100) {
-    res
-      .status(VALIDATION_ERROR.status)
-      .json({ error: VALIDATION_ERROR.error, message: "name must be 1-100 characters" });
+  const parsed = ShelfIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
     return;
   }
 
-  const database = await db();
-  const id = randomUUID();
-  const createdAt = new Date();
-  await database.insert(shelves).values({ id, userId: sessionUserId(req), name, createdAt });
+  const result = await createShelf(sessionUserId(req), parsed.data.name);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
 
-  res.status(200).json({ id, name, createdAt: createdAt.toISOString() });
+  const body: ShelfOut = {
+    id: result.shelf.id,
+    name: result.shelf.name,
+    createdAt: result.shelf.createdAt.toISOString(),
+  };
+  res.status(201).json(body);
 });
 
 /** Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found. */

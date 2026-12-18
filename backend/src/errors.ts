@@ -23,6 +23,12 @@ export const SESSION_INVALID = {
   message: "Session is invalid, revoked or expired",
 } as const;
 
+export const NAME_TAKEN = {
+  status: 409,
+  error: "name_taken",
+  message: "name is taken",
+} as const;
+
 export const VALIDATION_ERROR = {
   status: 400,
   error: "validation_error",

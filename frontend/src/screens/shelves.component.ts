@@ -317,12 +317,33 @@ export default class Screen extends ScreenBase {
     return "";
   }
 
+  formatCreated(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    return date.getDate() + " " + months[date.getMonth()] + " " + date.getFullYear();
+  }
+
   showToast(message) {
     this.toast.set(message);
     setTimeout(() => this.toast.set(""), 2600);
   }
 
-  createShelf() {
+  async createShelf() {
+    if (this.creating()) return;
     const name = this.newName().trim();
     const problem = this.validateName(name, null);
     if (problem) {
@@ -331,19 +352,30 @@ export default class Screen extends ScreenBase {
     }
     this.formError.set("");
     this.creating.set(true);
-    setTimeout(() => {
-      const id = "sh-" + (42 + this.shelves().length);
-      this.shelves.update((list) => [
-        { id: id, name: name, books: 0, created: "18 Dec 2026" },
-        ...list,
-      ]);
-      this.justAdded.set(id);
-      this.newName.set("");
+    try {
+      const { data, error } = await api.POST("/shelves", { body: { name } });
+
+      if (error) {
+        this.formError.set(error.message || "That shelf could not be created. Try again.");
+        return;
+      }
+
+      if (data) {
+        this.shelves.update((list) => [
+          { id: data.id, name: data.name, books: 0, created: this.formatCreated(data.createdAt) },
+          ...list,
+        ]);
+        this.justAdded.set(data.id);
+        this.newName.set("");
+        this.tab.set("all");
+        this.query.set("");
+        this.showToast("Shelf created: " + data.name);
+      }
+    } catch {
+      this.formError.set("That shelf could not be created. Check your connection and try again.");
+    } finally {
       this.creating.set(false);
-      this.tab.set("all");
-      this.query.set("");
-      this.showToast("Shelf created: " + name);
-    }, 420);
+    }
   }
 
   focusNewShelf() {

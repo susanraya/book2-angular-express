@@ -53,6 +53,26 @@ export const LogoutOut = z
   .openapi("LogoutOut");
 export type LogoutOut = z.infer<typeof LogoutOut>;
 
+/** Body of POST /shelves: a shelf name of 1 to 100 characters. */
+export const ShelfIn = z
+  .object({
+    name: z.string().min(1, "name is required").max(100, "name must be 100 characters or fewer"),
+  })
+  .openapi("ShelfIn");
+export type ShelfIn = z.infer<typeof ShelfIn>;
+
+/** A shelf as returned by the API: its id, name and creation time. */
+export const ShelfOut = z
+  .object({
+    id: z.string().openapi({ description: "The shelf's id" }),
+    name: z.string(),
+    createdAt: z
+      .string()
+      .openapi({ description: "ISO 8601 timestamp of when the shelf was created" }),
+  })
+  .openapi("ShelfOut");
+export type ShelfOut = z.infer<typeof ShelfOut>;
+
 /** The one shape every error response takes, whatever the status code. */
 export const ErrorOut = z
   .object({
