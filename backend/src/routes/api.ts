@@ -18,11 +18,17 @@ import {
   ShelfIn,
   ShelfOut,
   ShelfDeleteOut,
+  BookIn,
+  BookOut,
+  BookPatchIn,
+  BookDeleteOut,
   ErrorOut,
 } from "../api-models.js";
 import { loginUser, registerUser } from "../auth/service.js";
 import { bearerToken, requireSession, revokeSession } from "../auth/session.js";
+import { addBook, deleteBook, listBooks, patchBook } from "../books/service.js";
 import {
+  BOOK_NOT_FOUND,
   EMAIL_ALREADY_IN_USE,
   NAME_TAKEN,
   SESSION_INVALID,
@@ -30,9 +36,8 @@ import {
   SIGN_IN_FAILED,
   VALIDATION_ERROR,
 } from "../errors.js";
-import { registry, stubResponses } from "../openapi.js";
+import { registry } from "../openapi.js";
 import { createShelf, deleteShelf, listShelves, renameShelf } from "../shelves/service.js";
-import { notImplemented } from "../stubs.js";
 
 /** The user id `requireSession` attached to a request whose session was validated. */
 function sessionUserId(req: Request): string {
@@ -348,10 +353,39 @@ registry.registerPath({
   operationId: "get_shelves_id_books",
   summary:
     "List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "Books on the shelf, newest-first",
+      content: { "application/json": { schema: z.array(BookOut) } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    404: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.get("/shelves/:id/books", requireSession, (_req, res) => {
-  res.json(notImplemented("GET /shelves/:id/books"));
+router.get("/shelves/:id/books", requireSession, async (req, res) => {
+  const result = await listBooks(sessionUserId(req), String(req.params.id));
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  res.status(200).json(
+    result.books.map((book) => ({
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      isRead: book.isRead,
+      createdAt: book.createdAt.toISOString(),
+    })),
+  );
 });
 
 /** Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found. */
@@ -361,10 +395,57 @@ registry.registerPath({
   operationId: "post_shelves_id_books",
   summary:
     "Add a book with required title and author (unread by default) to an owned shelf. Rejects missing title/author; returns shelf-full when at MAX_BOOKS_PER_SHELF. Another user's shelf returns not found.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: BookIn } } },
+  },
+  responses: {
+    201: {
+      description: "Book added",
+      content: { "application/json": { schema: BookOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    404: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/shelves/:id/books", requireSession, (_req, res) => {
-  res.json(notImplemented("POST /shelves/:id/books"));
+router.post("/shelves/:id/books", requireSession, async (req, res) => {
+  const parsed = BookIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
+    return;
+  }
+
+  const result = await addBook(
+    sessionUserId(req),
+    String(req.params.id),
+    parsed.data.title,
+    parsed.data.author,
+  );
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: BookOut = {
+    id: result.book.id,
+    title: result.book.title,
+    author: result.book.author,
+    isRead: result.book.isRead,
+    createdAt: result.book.createdAt.toISOString(),
+  };
+  res.status(201).json(body);
 });
 
 /** Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found. */
@@ -374,10 +455,52 @@ registry.registerPath({
   operationId: "patch_books_id",
   summary:
     "Edit an owned book's title and/or author (both must be non-empty when saving) and/or toggle is_read. Another user's book returns not found.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: BookPatchIn } } },
+  },
+  responses: {
+    200: {
+      description: "Book edited",
+      content: { "application/json": { schema: BookOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    404: {
+      description: BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.patch("/books/:id", requireSession, (_req, res) => {
-  res.json(notImplemented("PATCH /books/:id"));
+router.patch("/books/:id", requireSession, async (req, res) => {
+  const parsed = BookPatchIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
+    return;
+  }
+
+  const result = await patchBook(sessionUserId(req), String(req.params.id), parsed.data);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: BookOut = {
+    id: result.book.id,
+    title: result.book.title,
+    author: result.book.author,
+    isRead: result.book.isRead,
+    createdAt: result.book.createdAt.toISOString(),
+  };
+  res.status(200).json(body);
 });
 
 /** Delete an owned book; other books on the shelf remain. Another user's book returns not found. */
@@ -387,8 +510,30 @@ registry.registerPath({
   operationId: "delete_books_id",
   summary:
     "Delete an owned book; other books on the shelf remain. Another user's book returns not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "Book deleted",
+      content: { "application/json": { schema: BookDeleteOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    404: {
+      description: BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.delete("/books/:id", requireSession, (_req, res) => {
-  res.json(notImplemented("DELETE /books/:id"));
+router.delete("/books/:id", requireSession, async (req, res) => {
+  const result = await deleteBook(sessionUserId(req), String(req.params.id));
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: BookDeleteOut = { deleted: true };
+  res.status(200).json(body);
 });

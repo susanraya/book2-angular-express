@@ -40,3 +40,9 @@ export const SHELF_NOT_FOUND = {
   error: "shelf_not_found",
   message: "Shelf not found",
 } as const;
+
+export const BOOK_NOT_FOUND = {
+  status: 404,
+  error: "book_not_found",
+  message: "Book not found",
+} as const;

@@ -37,7 +37,7 @@ describe("US-004 signed-out visitors see only the sign-in page", () => {
       .post("/shelves")
       .set("Authorization", `Bearer ${tok}`)
       .send({ name: "Fantasy" });
-    expect(createShelf.status).toBe(200);
+    expect(createShelf.status).toBe(201);
     const shelfId = createShelf.body.id;
 
     const createBook = await request(app)
