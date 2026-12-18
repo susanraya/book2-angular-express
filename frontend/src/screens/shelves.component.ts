@@ -164,7 +164,7 @@ const template = `
                     }
                   </div>
                   <div class="flex gap-3">
-                    <button uiButton type="submit">
+                    <button uiButton type="submit" [disabled]="renaming()">
                       <ui-icon name="Check" class="h-4 w-4" aria-hidden="true"></ui-icon>
                       Save name
                     </button>
@@ -173,12 +173,20 @@ const template = `
                 </form>
               } @else if (confirmId() === s.id) {
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p style="font-size:15px">
-                    <span class="font-semibold">Delete {{ s.name }}?</span>
-                    <span [style.color]="muted"> Its {{ s.books }} books go with it, and this cannot be undone.</span>
-                  </p>
+                  <div>
+                    <p style="font-size:15px">
+                      <span class="font-semibold">Delete {{ s.name }}?</span>
+                      <span [style.color]="muted"> Its {{ s.books }} books go with it, and this cannot be undone.</span>
+                    </p>
+                    @if (deleteError()) {
+                      <p class="mt-2 flex items-start gap-2 font-medium" style="font-size:15px" role="alert">
+                        <ui-icon name="AlertCircle" class="h-4 w-4 shrink-0" aria-hidden="true"></ui-icon>
+                        {{ deleteError() }}
+                      </p>
+                    }
+                  </div>
                   <div class="flex shrink-0 gap-3">
-                    <button uiButton variant="destructive" (click)="confirmDelete(s)">
+                    <button uiButton variant="destructive" [disabled]="deleting()" (click)="confirmDelete(s)">
                       <ui-icon name="Trash" class="h-4 w-4" aria-hidden="true"></ui-icon>
                       Delete shelf
                     </button>
@@ -270,20 +278,20 @@ export default class Screen extends ScreenBase {
   confirmId = signal(null);
   justAdded = signal(null);
   creating = signal(false);
-  status = signal("ready");
+  renaming = signal(false);
+  deleting = signal(false);
+  deleteError = signal("");
+  status = signal("loading");
   notice = signal(true);
   toast = signal("");
-  failNext = signal(true);
-  lastSynced = signal("09:41");
+  lastSynced = signal("");
 
-  shelves = signal([
-    { id: "sh-41", name: "Reading now", books: 7, created: "12 Dec 2026" },
-    { id: "sh-39", name: "Borrowed from Mira", books: 3, created: "2 Dec 2026" },
-    { id: "sh-37", name: "Reread someday", books: 0, created: "9 Nov 2026" },
-    { id: "sh-28", name: "Poetry, slowly", books: 12, created: "18 Sep 2026" },
-    { id: "sh-19", name: "Databases and systems", books: 23, created: "14 Jul 2026" },
-    { id: "sh-04", name: "Finished in 2026", books: 50, created: "3 Jan 2026" },
-  ]);
+  shelves = signal([]);
+
+  constructor() {
+    super();
+    void this.loadShelves();
+  }
 
   get hairline() {
     return "1px solid " + this.brand.primaryColor + "1A";
@@ -317,12 +325,33 @@ export default class Screen extends ScreenBase {
     return "";
   }
 
+  formatCreated(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    return date.getDate() + " " + months[date.getMonth()] + " " + date.getFullYear();
+  }
+
   showToast(message) {
     this.toast.set(message);
     setTimeout(() => this.toast.set(""), 2600);
   }
 
-  createShelf() {
+  async createShelf() {
+    if (this.creating()) return;
     const name = this.newName().trim();
     const problem = this.validateName(name, null);
     if (problem) {
@@ -331,19 +360,30 @@ export default class Screen extends ScreenBase {
     }
     this.formError.set("");
     this.creating.set(true);
-    setTimeout(() => {
-      const id = "sh-" + (42 + this.shelves().length);
-      this.shelves.update((list) => [
-        { id: id, name: name, books: 0, created: "18 Dec 2026" },
-        ...list,
-      ]);
-      this.justAdded.set(id);
-      this.newName.set("");
+    try {
+      const { data, error } = await api.POST("/shelves", { body: { name } });
+
+      if (error) {
+        this.formError.set(error.message || "That shelf could not be created. Try again.");
+        return;
+      }
+
+      if (data) {
+        this.shelves.update((list) => [
+          { id: data.id, name: data.name, books: 0, created: this.formatCreated(data.createdAt) },
+          ...list,
+        ]);
+        this.justAdded.set(data.id);
+        this.newName.set("");
+        this.tab.set("all");
+        this.query.set("");
+        this.showToast("Shelf created: " + data.name);
+      }
+    } catch {
+      this.formError.set("That shelf could not be created. Check your connection and try again.");
+    } finally {
       this.creating.set(false);
-      this.tab.set("all");
-      this.query.set("");
-      this.showToast("Shelf created: " + name);
-    }, 420);
+    }
   }
 
   focusNewShelf() {
@@ -368,28 +408,67 @@ export default class Screen extends ScreenBase {
     this.editError.set("");
   }
 
-  saveRename(shelf) {
+  async saveRename(shelf) {
     const name = this.editName().trim();
     const problem = this.validateName(name, shelf.id);
     if (problem) {
       this.editError.set(problem);
       return;
     }
-    this.shelves.update((list) => list.map((s) => (s.id === shelf.id ? { ...s, name: name } : s)));
-    this.editingId.set(null);
+    if (this.renaming()) return;
+    this.renaming.set(true);
     this.editError.set("");
-    this.showToast("Shelf renamed to " + name);
+    try {
+      const { data, error } = await api.PATCH("/shelves/:id".replace(":id", shelf.id), {
+        body: { name },
+      });
+
+      if (error) {
+        this.editError.set(error.message || "That shelf could not be renamed. Try again.");
+        return;
+      }
+
+      if (data) {
+        this.shelves.update((list) =>
+          list.map((s) => (s.id === shelf.id ? { ...s, name: data.name } : s)),
+        );
+        this.editingId.set(null);
+        this.editError.set("");
+        this.showToast("Shelf renamed to " + data.name);
+      }
+    } catch {
+      this.editError.set("That shelf could not be renamed. Check your connection and try again.");
+    } finally {
+      this.renaming.set(false);
+    }
   }
 
   askDelete(shelf) {
     this.editingId.set(null);
+    this.deleteError.set("");
     this.confirmId.set(shelf.id);
   }
 
-  confirmDelete(shelf) {
-    this.shelves.update((list) => list.filter((s) => s.id !== shelf.id));
-    this.confirmId.set(null);
-    this.showToast("Deleted " + shelf.name + " and its " + shelf.books + " books");
+  async confirmDelete(shelf) {
+    if (this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set("");
+    try {
+      const { error } = await api.DELETE("/shelves/:id".replace(":id", shelf.id));
+
+      if (error) {
+        this.deleteError.set(error.message || "That shelf could not be deleted. Try again.");
+        return;
+      }
+
+      this.shelves.update((list) => list.filter((s) => s.id !== shelf.id));
+      this.confirmId.set(null);
+      this.showToast("Deleted " + shelf.name + " and its " + shelf.books + " books");
+    } catch {
+      this.deleteError.set("That shelf could not be deleted. Check your connection and try again.");
+    } finally {
+      this.deleting.set(false);
+    }
   }
 
   openShelf(shelf) {
@@ -397,16 +476,37 @@ export default class Screen extends ScreenBase {
   }
 
   reload() {
+    void this.loadShelves();
+  }
+
+  async loadShelves() {
     this.status.set("loading");
-    setTimeout(() => {
-      if (this.failNext()) {
-        this.failNext.set(false);
+    try {
+      const { data, error } = await api.GET("/shelves");
+      if (error) {
         this.status.set("error");
         return;
       }
-      this.lastSynced.set("09:58");
+      this.shelves.set(
+        (data ?? []).map((s) => ({
+          id: s.id,
+          name: s.name,
+          books: 0,
+          created: this.formatCreated(s.createdAt),
+        })),
+      );
+      this.lastSynced.set(this.currentTime());
       this.status.set("ready");
-    }, 800);
+    } catch {
+      this.status.set("error");
+    }
+  }
+
+  currentTime() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    return hh + ":" + mm;
   }
 
   async signOut() {

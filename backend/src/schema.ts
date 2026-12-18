@@ -4,7 +4,7 @@
  * `db()` creates every table exported from this module the first time it connects; there
  * are no migrations, so a table here is never altered or dropped once created.
  */
-import { pgTable, uuid, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, boolean } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey(),
@@ -30,5 +30,16 @@ export const shelves = pgTable("shelves", {
     .notNull()
     .references(() => users.id),
   name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+});
+
+export const books = pgTable("books", {
+  id: uuid("id").primaryKey(),
+  shelfId: uuid("shelf_id")
+    .notNull()
+    .references(() => shelves.id),
+  title: text("title").notNull(),
+  author: text("author").notNull(),
+  isRead: boolean("is_read").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });

@@ -53,6 +53,73 @@ export const LogoutOut = z
   .openapi("LogoutOut");
 export type LogoutOut = z.infer<typeof LogoutOut>;
 
+/** Body of POST /shelves: a shelf name of 1 to 100 characters. */
+export const ShelfIn = z
+  .object({
+    name: z.string().min(1, "name is required").max(100, "name must be 100 characters or fewer"),
+  })
+  .openapi("ShelfIn");
+export type ShelfIn = z.infer<typeof ShelfIn>;
+
+/** A shelf as returned by the API: its id, name and creation time. */
+export const ShelfOut = z
+  .object({
+    id: z.string().openapi({ description: "The shelf's id" }),
+    name: z.string(),
+    createdAt: z
+      .string()
+      .openapi({ description: "ISO 8601 timestamp of when the shelf was created" }),
+  })
+  .openapi("ShelfOut");
+export type ShelfOut = z.infer<typeof ShelfOut>;
+
+/** Response of DELETE /shelves/:id: confirms the shelf and its books were deleted. */
+export const ShelfDeleteOut = z
+  .object({
+    deleted: z.literal(true).openapi({ description: "The shelf and its books were deleted" }),
+  })
+  .openapi("ShelfDeleteOut");
+export type ShelfDeleteOut = z.infer<typeof ShelfDeleteOut>;
+
+/** Body of POST /shelves/:id/books: a required title and author. */
+export const BookIn = z
+  .object({
+    title: z.string().min(1, "title is required"),
+    author: z.string().min(1, "author is required"),
+  })
+  .openapi("BookIn");
+export type BookIn = z.infer<typeof BookIn>;
+
+/** Body of PATCH /books/:id: title and/or author (non-empty when given) and/or isRead, all optional. */
+export const BookPatchIn = z
+  .object({
+    title: z.string().min(1, "title is required").optional(),
+    author: z.string().min(1, "author is required").optional(),
+    isRead: z.boolean().optional(),
+  })
+  .openapi("BookPatchIn");
+export type BookPatchIn = z.infer<typeof BookPatchIn>;
+
+/** A book as returned by the API: its id, title, author, read status and creation time. */
+export const BookOut = z
+  .object({
+    id: z.string().openapi({ description: "The book's id" }),
+    title: z.string(),
+    author: z.string(),
+    isRead: z.boolean().openapi({ description: "Whether the book has been marked read" }),
+    createdAt: z.string().openapi({ description: "ISO 8601 timestamp of when the book was added" }),
+  })
+  .openapi("BookOut");
+export type BookOut = z.infer<typeof BookOut>;
+
+/** Response of DELETE /books/:id: confirms the book was deleted. */
+export const BookDeleteOut = z
+  .object({
+    deleted: z.literal(true).openapi({ description: "The book was deleted" }),
+  })
+  .openapi("BookDeleteOut");
+export type BookDeleteOut = z.infer<typeof BookDeleteOut>;
+
 /** The one shape every error response takes, whatever the status code. */
 export const ErrorOut = z
   .object({

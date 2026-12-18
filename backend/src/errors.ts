@@ -23,8 +23,26 @@ export const SESSION_INVALID = {
   message: "Session is invalid, revoked or expired",
 } as const;
 
+export const NAME_TAKEN = {
+  status: 409,
+  error: "name_taken",
+  message: "name is taken",
+} as const;
+
 export const VALIDATION_ERROR = {
   status: 400,
   error: "validation_error",
   message: "The request failed validation",
+} as const;
+
+export const SHELF_NOT_FOUND = {
+  status: 404,
+  error: "shelf_not_found",
+  message: "Shelf not found",
+} as const;
+
+export const BOOK_NOT_FOUND = {
+  status: 404,
+  error: "book_not_found",
+  message: "Book not found",
 } as const;
