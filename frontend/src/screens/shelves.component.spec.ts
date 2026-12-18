@@ -8,7 +8,7 @@ import { getSessionToken, setSessionToken } from "@/lib/api";
 import Screen from "./shelves.component";
 
 vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn(), GET: vi.fn() },
+  api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn() },
 }));
 
 async function setup() {
@@ -23,6 +23,7 @@ describe("My shelves screen", () => {
   beforeEach(() => {
     vi.mocked(api.POST).mockReset();
     vi.mocked(api.GET).mockReset();
+    vi.mocked(api.PATCH).mockReset();
     vi.mocked(api.GET).mockResolvedValue({
       data: [],
       error: undefined,
@@ -207,5 +208,104 @@ describe("My shelves screen", () => {
     expect(api.POST).toHaveBeenCalled();
     expect(component.formError()).toBe("The request failed validation");
     expect(component.shelves().length).toBe(before);
+  });
+
+  it("[AC-016] renames an owned shelf to an unused name and updates the displayed name", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [{ id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" }],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "sh-1", name: "Weekend reads", createdAt: "2026-12-01T09:00:00.000Z" },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    component.startRename(component.shelves()[0]);
+    component.editName.set("Weekend reads");
+    await component.saveRename(component.shelves()[0]);
+    await fixture.whenStable();
+
+    expect(api.PATCH).toHaveBeenCalledWith("/shelves/:id".replace(":id", "sh-1"), {
+      body: { name: "Weekend reads" },
+    });
+    expect(component.editError()).toBe("");
+    expect(component.editingId()).toBeNull();
+    expect(component.shelves()[0].name).toBe("Weekend reads");
+  });
+
+  it("[AC-017] rejects a rename to a name already used by another of the user's shelves with 'name is taken'", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [
+        { id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" },
+        { id: "sh-2", name: "Poetry, slowly", createdAt: "2026-11-18T09:00:00.000Z" },
+      ],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: undefined,
+      error: { error: "name_taken", message: "name is taken" },
+      response: { status: 409 } as Response,
+    });
+
+    const shelf = component.shelves()[1];
+    component.startRename(shelf);
+    // Bypass client-side validation to exercise the server rejection path.
+    component.validateName = () => "";
+    component.editName.set("Some other name");
+    await component.saveRename(shelf);
+    await fixture.whenStable();
+
+    expect(component.editError()).toBe("name is taken");
+    expect(component.editingId()).toBe(shelf.id);
+    expect(component.shelves()[1].name).toBe("Poetry, slowly");
+  });
+
+  it("[AC-018] rejects an empty rename without calling the API and leaves the name unchanged", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [{ id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" }],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const shelf = component.shelves()[0];
+    component.startRename(shelf);
+    component.editName.set("   ");
+    await component.saveRename(shelf);
+    await fixture.whenStable();
+
+    expect(api.PATCH).not.toHaveBeenCalled();
+    expect(component.editError()).not.toBe("");
+    expect(component.editingId()).toBe(shelf.id);
+    expect(component.shelves()[0].name).toBe("Reading now");
+  });
+
+  it("[AC-018] rejects a rename longer than 100 characters without calling the API and leaves the name unchanged", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [{ id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" }],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const shelf = component.shelves()[0];
+    component.startRename(shelf);
+    component.editName.set("a".repeat(101));
+    await component.saveRename(shelf);
+    await fixture.whenStable();
+
+    expect(api.PATCH).not.toHaveBeenCalled();
+    expect(component.editError()).not.toBe("");
+    expect(component.editingId()).toBe(shelf.id);
+    expect(component.shelves()[0].name).toBe("Reading now");
   });
 });

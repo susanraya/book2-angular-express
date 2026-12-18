@@ -7,13 +7,16 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "../db.js";
-import { NAME_TAKEN } from "../errors.js";
+import { NAME_TAKEN, SHELF_NOT_FOUND } from "../errors.js";
 import { shelves } from "../schema.js";
 
 export type Shelf = { id: string; name: string; createdAt: Date };
 
 export type CreateShelfResult =
   { ok: true; shelf: Shelf } | { ok: false; error: typeof NAME_TAKEN };
+
+export type RenameShelfResult =
+  { ok: true; shelf: Shelf } | { ok: false; error: typeof NAME_TAKEN | typeof SHELF_NOT_FOUND };
 
 /**
  * Lists `userId`'s own shelves. Never another user's. An empty array when the user has
@@ -51,4 +54,45 @@ export async function createShelf(userId: string, name: string): Promise<CreateS
   await database.insert(shelves).values({ id, userId, name, createdAt });
 
   return { ok: true, shelf: { id, name, createdAt } };
+}
+
+/**
+ * Renames `userId`'s shelf `shelfId` to `name`. Reports `SHELF_NOT_FOUND` when the shelf
+ * does not exist or is not owned by `userId`. Reports `NAME_TAKEN`, and renames nothing,
+ * when that user already has a different shelf with that exact name.
+ */
+export async function renameShelf(
+  userId: string,
+  shelfId: string,
+  name: string,
+): Promise<RenameShelfResult> {
+  const database = await db();
+
+  const owned = await database
+    .select({ id: shelves.id })
+    .from(shelves)
+    .where(and(eq(shelves.id, shelfId), eq(shelves.userId, userId)))
+    .limit(1);
+  if (owned.length === 0) {
+    return { ok: false, error: SHELF_NOT_FOUND };
+  }
+
+  const existing = await database
+    .select({ id: shelves.id })
+    .from(shelves)
+    .where(and(eq(shelves.userId, userId), eq(shelves.name, name)))
+    .limit(1);
+  if (existing.length > 0 && existing[0].id !== shelfId) {
+    return { ok: false, error: NAME_TAKEN };
+  }
+
+  await database.update(shelves).set({ name }).where(eq(shelves.id, shelfId));
+
+  const [row] = await database
+    .select({ id: shelves.id, name: shelves.name, createdAt: shelves.createdAt })
+    .from(shelves)
+    .where(eq(shelves.id, shelfId))
+    .limit(1);
+
+  return { ok: true, shelf: row };
 }

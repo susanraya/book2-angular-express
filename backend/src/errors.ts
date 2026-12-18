@@ -34,3 +34,9 @@ export const VALIDATION_ERROR = {
   error: "validation_error",
   message: "The request failed validation",
 } as const;
+
+export const SHELF_NOT_FOUND = {
+  status: 404,
+  error: "shelf_not_found",
+  message: "Shelf not found",
+} as const;

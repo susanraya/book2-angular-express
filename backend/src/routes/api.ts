@@ -25,11 +25,12 @@ import {
   EMAIL_ALREADY_IN_USE,
   NAME_TAKEN,
   SESSION_INVALID,
+  SHELF_NOT_FOUND,
   SIGN_IN_FAILED,
   VALIDATION_ERROR,
 } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
-import { createShelf, listShelves } from "../shelves/service.js";
+import { createShelf, listShelves, renameShelf } from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 /** The user id `requireSession` attached to a request whose session was validated. */
@@ -254,10 +255,54 @@ registry.registerPath({
   operationId: "patch_shelves_id",
   summary:
     "Rename an owned shelf (same 1-100 length and per-user uniqueness rules). Another user's shelf returns not found.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: ShelfIn } } },
+  },
+  responses: {
+    200: {
+      description: "Shelf renamed",
+      content: { "application/json": { schema: ShelfOut } },
+    },
+    400: {
+      description: VALIDATION_ERROR.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    404: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    409: {
+      description: NAME_TAKEN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.patch("/shelves/:id", requireSession, (_req, res) => {
-  res.json(notImplemented("PATCH /shelves/:id"));
+router.patch("/shelves/:id", requireSession, async (req, res) => {
+  const parsed = ShelfIn.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
+    return;
+  }
+
+  const result = await renameShelf(sessionUserId(req), String(req.params.id), parsed.data.name);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: ShelfOut = {
+    id: result.shelf.id,
+    name: result.shelf.name,
+    createdAt: result.shelf.createdAt.toISOString(),
+  };
+  res.status(200).json(body);
 });
 
 /** Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found. */

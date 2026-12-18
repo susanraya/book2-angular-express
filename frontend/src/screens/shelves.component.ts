@@ -164,7 +164,7 @@ const template = `
                     }
                   </div>
                   <div class="flex gap-3">
-                    <button uiButton type="submit">
+                    <button uiButton type="submit" [disabled]="renaming()">
                       <ui-icon name="Check" class="h-4 w-4" aria-hidden="true"></ui-icon>
                       Save name
                     </button>
@@ -270,6 +270,7 @@ export default class Screen extends ScreenBase {
   confirmId = signal(null);
   justAdded = signal(null);
   creating = signal(false);
+  renaming = signal(false);
   status = signal("loading");
   notice = signal(true);
   toast = signal("");
@@ -397,17 +398,39 @@ export default class Screen extends ScreenBase {
     this.editError.set("");
   }
 
-  saveRename(shelf) {
+  async saveRename(shelf) {
     const name = this.editName().trim();
     const problem = this.validateName(name, shelf.id);
     if (problem) {
       this.editError.set(problem);
       return;
     }
-    this.shelves.update((list) => list.map((s) => (s.id === shelf.id ? { ...s, name: name } : s)));
-    this.editingId.set(null);
+    if (this.renaming()) return;
+    this.renaming.set(true);
     this.editError.set("");
-    this.showToast("Shelf renamed to " + name);
+    try {
+      const { data, error } = await api.PATCH("/shelves/:id".replace(":id", shelf.id), {
+        body: { name },
+      });
+
+      if (error) {
+        this.editError.set(error.message || "That shelf could not be renamed. Try again.");
+        return;
+      }
+
+      if (data) {
+        this.shelves.update((list) =>
+          list.map((s) => (s.id === shelf.id ? { ...s, name: data.name } : s)),
+        );
+        this.editingId.set(null);
+        this.editError.set("");
+        this.showToast("Shelf renamed to " + data.name);
+      }
+    } catch {
+      this.editError.set("That shelf could not be renamed. Check your connection and try again.");
+    } finally {
+      this.renaming.set(false);
+    }
   }
 
   askDelete(shelf) {
