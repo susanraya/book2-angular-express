@@ -173,12 +173,20 @@ const template = `
                 </form>
               } @else if (confirmId() === s.id) {
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p style="font-size:15px">
-                    <span class="font-semibold">Delete {{ s.name }}?</span>
-                    <span [style.color]="muted"> Its {{ s.books }} books go with it, and this cannot be undone.</span>
-                  </p>
+                  <div>
+                    <p style="font-size:15px">
+                      <span class="font-semibold">Delete {{ s.name }}?</span>
+                      <span [style.color]="muted"> Its {{ s.books }} books go with it, and this cannot be undone.</span>
+                    </p>
+                    @if (deleteError()) {
+                      <p class="mt-2 flex items-start gap-2 font-medium" style="font-size:15px" role="alert">
+                        <ui-icon name="AlertCircle" class="h-4 w-4 shrink-0" aria-hidden="true"></ui-icon>
+                        {{ deleteError() }}
+                      </p>
+                    }
+                  </div>
                   <div class="flex shrink-0 gap-3">
-                    <button uiButton variant="destructive" (click)="confirmDelete(s)">
+                    <button uiButton variant="destructive" [disabled]="deleting()" (click)="confirmDelete(s)">
                       <ui-icon name="Trash" class="h-4 w-4" aria-hidden="true"></ui-icon>
                       Delete shelf
                     </button>
@@ -271,6 +279,8 @@ export default class Screen extends ScreenBase {
   justAdded = signal(null);
   creating = signal(false);
   renaming = signal(false);
+  deleting = signal(false);
+  deleteError = signal("");
   status = signal("loading");
   notice = signal(true);
   toast = signal("");
@@ -435,13 +445,30 @@ export default class Screen extends ScreenBase {
 
   askDelete(shelf) {
     this.editingId.set(null);
+    this.deleteError.set("");
     this.confirmId.set(shelf.id);
   }
 
-  confirmDelete(shelf) {
-    this.shelves.update((list) => list.filter((s) => s.id !== shelf.id));
-    this.confirmId.set(null);
-    this.showToast("Deleted " + shelf.name + " and its " + shelf.books + " books");
+  async confirmDelete(shelf) {
+    if (this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set("");
+    try {
+      const { error } = await api.DELETE("/shelves/:id".replace(":id", shelf.id));
+
+      if (error) {
+        this.deleteError.set(error.message || "That shelf could not be deleted. Try again.");
+        return;
+      }
+
+      this.shelves.update((list) => list.filter((s) => s.id !== shelf.id));
+      this.confirmId.set(null);
+      this.showToast("Deleted " + shelf.name + " and its " + shelf.books + " books");
+    } catch {
+      this.deleteError.set("That shelf could not be deleted. Check your connection and try again.");
+    } finally {
+      this.deleting.set(false);
+    }
   }
 
   openShelf(shelf) {

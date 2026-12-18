@@ -140,6 +140,21 @@
         "required": [
           "name"
         ]
+      },
+      "ShelfDeleteOut": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The shelf and its books were deleted"
+          }
+        },
+        "required": [
+          "deleted"
+        ]
       }
     },
     "parameters": {}
@@ -424,14 +439,31 @@
         "summary": "Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "Shelf and its books deleted",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/ShelfDeleteOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session is invalid, revoked or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }

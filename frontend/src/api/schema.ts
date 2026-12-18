@@ -175,6 +175,13 @@ export interface components {
         ShelfIn: {
             name: string;
         };
+        ShelfDeleteOut: {
+            /**
+             * @description The shelf and its books were deleted
+             * @enum {boolean}
+             */
+            deleted: true;
+        };
     };
     responses: never;
     parameters: never;
@@ -386,15 +393,31 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description Shelf and its books deleted */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelfDeleteOut"];
+                };
+            };
+            /** @description Session is invalid, revoked or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Shelf not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

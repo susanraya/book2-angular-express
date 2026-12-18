@@ -8,7 +8,7 @@ import { getSessionToken, setSessionToken } from "@/lib/api";
 import Screen from "./shelves.component";
 
 vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn() },
+  api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn(), DELETE: vi.fn() },
 }));
 
 async function setup() {
@@ -24,6 +24,7 @@ describe("My shelves screen", () => {
     vi.mocked(api.POST).mockReset();
     vi.mocked(api.GET).mockReset();
     vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
     vi.mocked(api.GET).mockResolvedValue({
       data: [],
       error: undefined,
@@ -307,5 +308,58 @@ describe("My shelves screen", () => {
     expect(component.editError()).not.toBe("");
     expect(component.editingId()).toBe(shelf.id);
     expect(component.shelves()[0].name).toBe("Reading now");
+  });
+
+  it("[AC-019] deletes an owned shelf with its books and removes it from the displayed list", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [
+        { id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" },
+        { id: "sh-2", name: "Poetry, slowly", createdAt: "2026-11-18T09:00:00.000Z" },
+      ],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: { deleted: true },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const shelf = component.shelves()[0];
+    component.askDelete(shelf);
+    await component.confirmDelete(shelf);
+    await fixture.whenStable();
+
+    expect(api.DELETE).toHaveBeenCalledWith("/shelves/:id".replace(":id", "sh-1"));
+    expect(component.shelves().length).toBe(1);
+    expect(component.shelves().map((s: any) => s.id)).toEqual(["sh-2"]);
+    expect(component.confirmId()).toBeNull();
+    expect(component.deleteError()).toBe("");
+  });
+
+  it("[AC-019] shows an error and keeps the shelf in the list when the delete does not come back", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [{ id: "sh-1", name: "Reading now", createdAt: "2026-12-01T09:00:00.000Z" }],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: undefined,
+      error: { error: "not_found", message: "Shelf not found" },
+      response: { status: 404 } as Response,
+    });
+
+    const shelf = component.shelves()[0];
+    component.askDelete(shelf);
+    await component.confirmDelete(shelf);
+    await fixture.whenStable();
+
+    expect(component.deleteError()).toBe("Shelf not found");
+    expect(component.shelves().length).toBe(1);
+    expect(component.confirmId()).toBe(shelf.id);
   });
 });

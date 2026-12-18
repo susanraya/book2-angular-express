@@ -17,6 +17,7 @@ import {
   LogoutOut,
   ShelfIn,
   ShelfOut,
+  ShelfDeleteOut,
   ErrorOut,
 } from "../api-models.js";
 import { loginUser, registerUser } from "../auth/service.js";
@@ -30,7 +31,7 @@ import {
   VALIDATION_ERROR,
 } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
-import { createShelf, listShelves, renameShelf } from "../shelves/service.js";
+import { createShelf, deleteShelf, listShelves, renameShelf } from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 /** The user id `requireSession` attached to a request whose session was validated. */
@@ -312,10 +313,32 @@ registry.registerPath({
   operationId: "delete_shelves_id",
   summary:
     "Delete an owned shelf and cascade-delete its books. Another user's shelf returns not found.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "Shelf and its books deleted",
+      content: { "application/json": { schema: ShelfDeleteOut } },
+    },
+    401: {
+      description: SESSION_INVALID.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    404: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.delete("/shelves/:id", requireSession, (_req, res) => {
-  res.json(notImplemented("DELETE /shelves/:id"));
+router.delete("/shelves/:id", requireSession, async (req, res) => {
+  const result = await deleteShelf(sessionUserId(req), String(req.params.id));
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ error: result.error.error, message: result.error.message });
+    return;
+  }
+
+  const body: ShelfDeleteOut = { deleted: true };
+  res.status(200).json(body);
 });
 
 /** List books on an owned shelf newest-first with title, author and read status. Empty array for an empty shelf. Another user's shelf returns not found. */

@@ -73,6 +73,14 @@ export const ShelfOut = z
   .openapi("ShelfOut");
 export type ShelfOut = z.infer<typeof ShelfOut>;
 
+/** Response of DELETE /shelves/:id: confirms the shelf and its books were deleted. */
+export const ShelfDeleteOut = z
+  .object({
+    deleted: z.literal(true).openapi({ description: "The shelf and its books were deleted" }),
+  })
+  .openapi("ShelfDeleteOut");
+export type ShelfDeleteOut = z.infer<typeof ShelfDeleteOut>;
+
 /** The one shape every error response takes, whatever the status code. */
 export const ErrorOut = z
   .object({

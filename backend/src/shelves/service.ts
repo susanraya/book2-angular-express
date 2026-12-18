@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "../db.js";
 import { NAME_TAKEN, SHELF_NOT_FOUND } from "../errors.js";
-import { shelves } from "../schema.js";
+import { books, shelves } from "../schema.js";
 
 export type Shelf = { id: string; name: string; createdAt: Date };
 
@@ -17,6 +17,8 @@ export type CreateShelfResult =
 
 export type RenameShelfResult =
   { ok: true; shelf: Shelf } | { ok: false; error: typeof NAME_TAKEN | typeof SHELF_NOT_FOUND };
+
+export type DeleteShelfResult = { ok: true } | { ok: false; error: typeof SHELF_NOT_FOUND };
 
 /**
  * Lists `userId`'s own shelves. Never another user's. An empty array when the user has
@@ -95,4 +97,26 @@ export async function renameShelf(
     .limit(1);
 
   return { ok: true, shelf: row };
+}
+
+/**
+ * Deletes `userId`'s shelf `shelfId` and every book on it. Reports `SHELF_NOT_FOUND`, and
+ * deletes nothing, when the shelf does not exist or is not owned by `userId`.
+ */
+export async function deleteShelf(userId: string, shelfId: string): Promise<DeleteShelfResult> {
+  const database = await db();
+
+  const owned = await database
+    .select({ id: shelves.id })
+    .from(shelves)
+    .where(and(eq(shelves.id, shelfId), eq(shelves.userId, userId)))
+    .limit(1);
+  if (owned.length === 0) {
+    return { ok: false, error: SHELF_NOT_FOUND };
+  }
+
+  await database.delete(books).where(eq(books.shelfId, shelfId));
+  await database.delete(shelves).where(eq(shelves.id, shelfId));
+
+  return { ok: true };
 }
