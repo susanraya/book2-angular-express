@@ -5,18 +5,18 @@
 <!-- sdlc:auto:start endpoints -->
 | Method | Path | Handler | Source | Summary |
 |---|---|---|---|---|
-| POST | /auth/login | — | `backend/src/routes/api.ts:125` | — |
-| POST | /auth/logout | — | `backend/src/routes/api.ts:165` | — |
-| POST | /auth/register | — | `backend/src/routes/api.ts:74` | — |
-| DELETE | /books/{id} | — | `backend/src/routes/api.ts:531` | — |
-| PATCH | /books/{id} | — | `backend/src/routes/api.ts:483` | — |
+| POST | /auth/login | — | `backend/src/routes/api.ts:126` | — |
+| POST | /auth/logout | — | `backend/src/routes/api.ts:166` | — |
+| POST | /auth/register | — | `backend/src/routes/api.ts:75` | — |
+| DELETE | /books/{id} | — | `backend/src/routes/api.ts:538` | — |
+| PATCH | /books/{id} | — | `backend/src/routes/api.ts:490` | — |
 | GET | /health | — | `backend/src/app.ts:29` | Liveness probe, and the only handler here that is not a stub. |
-| GET | /shelves | — | `backend/src/routes/api.ts:195` | — |
-| POST | /shelves | — | `backend/src/routes/api.ts:236` | — |
-| DELETE | /shelves/{id} | — | `backend/src/routes/api.ts:339` | — |
-| PATCH | /shelves/{id} | — | `backend/src/routes/api.ts:293` | — |
-| GET | /shelves/{id}/books | — | `backend/src/routes/api.ts:374` | — |
-| POST | /shelves/{id}/books | — | `backend/src/routes/api.ts:423` | — |
+| GET | /shelves | — | `backend/src/routes/api.ts:196` | — |
+| POST | /shelves | — | `backend/src/routes/api.ts:237` | — |
+| DELETE | /shelves/{id} | — | `backend/src/routes/api.ts:340` | — |
+| PATCH | /shelves/{id} | — | `backend/src/routes/api.ts:294` | — |
+| GET | /shelves/{id}/books | — | `backend/src/routes/api.ts:375` | — |
+| POST | /shelves/{id}/books | — | `backend/src/routes/api.ts:428` | — |
 <!-- sdlc:auto:end endpoints -->
 
 <!-- sdlc:auto:start drift -->
@@ -40,5 +40,5 @@
 <!-- sdlc:auto:end drift -->
 
 <!-- sdlc:auto:start source -->
-Generated from commit `733d77b`
+Generated from commit `7631a7b`
 <!-- sdlc:auto:end source -->
