@@ -21,11 +21,11 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 
 **Database:** PostgreSQL · aisdlc_8e5390203f27
 
-**Version:** e34d139c5da2
+**Version:** 733d77b2cc38
 
-**Commit:** `e34d139`
+**Commit:** `733d77b`
 
-**Finished:** 2026-12-17
+**Finished:** 2026-12-18
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
