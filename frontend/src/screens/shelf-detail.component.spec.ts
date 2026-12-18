@@ -590,3 +590,97 @@ describe("Shelf screen - mark a book read or unread", () => {
     expect(text).toContain("That book could not be found.");
   });
 });
+
+describe("Shelf screen - delete a book", () => {
+  function bookRow(id: string, title: string, author: string, isRead = false) {
+    return {
+      id,
+      title,
+      author,
+      isRead,
+      createdAt: "2026-12-01T09:00:00.000Z",
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(api.POST).mockReset();
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
+  });
+
+  it("[AC-029] removes the book from the list while other books remain, after confirming deletion", async () => {
+    const keptTitle = `Keeper ${crypto.randomUUID()}`;
+    const keptAuthor = `Author Kept ${crypto.randomUUID()}`;
+    const goneTitle = `Gone ${crypto.randomUUID()}`;
+    const goneAuthor = `Author Gone ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-gone", goneTitle, goneAuthor), bookRow("bk-keep", keptTitle, keptAuthor)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const toDelete = component.books().find((b: any) => b.id === "bk-gone");
+
+    component.askDelete(toDelete);
+    await fixture.whenStable();
+    expect(component.confirmId()).toBe("bk-gone");
+
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: { deleted: true },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    await component.deleteBook(toDelete);
+    await fixture.whenStable();
+
+    expect(api.DELETE).toHaveBeenCalledWith("/books/bk-gone");
+    expect(component.confirmId()).toBe(null);
+    expect(component.books().length).toBe(1);
+    expect(component.books()[0].id).toBe("bk-keep");
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain(keptTitle);
+    expect(text).toContain("Deleted " + goneTitle);
+  });
+
+  it("[AC-029] shows an error and keeps the book when another user's book cannot be found", async () => {
+    const title = `Orphan ${crypto.randomUUID()}`;
+    const author = `Author Orphan ${crypto.randomUUID()}`;
+
+    vi.mocked(api.GET).mockResolvedValue({
+      data: [bookRow("bk-1", title, author)],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const { fixture, component } = await setup();
+    await fixture.whenStable();
+
+    const book = component.books()[0];
+    component.askDelete(book);
+    await fixture.whenStable();
+
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: undefined,
+      error: { error: "not_found", message: "That book could not be found." },
+      response: { status: 404 } as Response,
+    });
+
+    await component.deleteBook(book);
+    await fixture.whenStable();
+
+    expect(api.DELETE).toHaveBeenCalledWith("/books/bk-1");
+    expect(component.books().length).toBe(1);
+    expect(component.books()[0].missing).toBe(true);
+    expect(component.notice()?.kind).toBe("error");
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).toContain("Not found");
+  });
+});

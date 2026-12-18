@@ -223,7 +223,8 @@ const template = `
                     <ui-icon name="Edit" class="h-4 w-4" aria-hidden="true"></ui-icon>
                     Edit
                   </button>
-                  <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Delete ' + b.title" (click)="askDelete(b)">
+                  <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Delete ' + b.title"
+                          [disabled]="deletingId() === b.id" (click)="askDelete(b)">
                     <ui-icon name="Trash" class="h-4 w-4" aria-hidden="true"></ui-icon>
                     Delete
                   </button>
@@ -237,7 +238,10 @@ const template = `
                   <p class="text-[15px]">Delete {{ b.title }} from this shelf? It cannot be brought back.</p>
                   <span class="flex gap-[7px]">
                     <button type="button" uiButton variant="ghost" size="sm" (click)="confirmId.set(null)">Keep it</button>
-                    <button type="button" uiButton variant="destructive" size="sm" (click)="deleteBook(b)">Delete book</button>
+                    <button type="button" uiButton variant="destructive" size="sm"
+                            [disabled]="deletingId() === b.id" (click)="deleteBook(b)">
+                      {{ deletingId() === b.id ? 'Deleting book' : 'Delete book' }}
+                    </button>
                   </span>
                 </div>
               }
@@ -285,6 +289,7 @@ export default class Screen extends ScreenBase {
   adding = signal(false);
   savingEdit = signal(false);
   togglingId = signal(null);
+  deletingId = signal(null);
 
   constructor() {
     super();
@@ -575,27 +580,42 @@ export default class Screen extends ScreenBase {
     this.confirmId.set(b.id);
   }
 
-  deleteBook(b) {
+  async deleteBook(b) {
     this.confirmId.set(null);
-    if (b.stale) {
-      this.books.set(
-        this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { missing: true }) : x)),
-      );
+    if (this.deletingId() !== null) return;
+    this.deletingId.set(b.id);
+    try {
+      const { error } = await api.DELETE("/books/:id".replace(":id", b.id));
+
+      if (error) {
+        this.books.set(
+          this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { missing: true }) : x)),
+        );
+        this.notice.set({
+          kind: "error",
+          text:
+            b.title +
+            " was not found. It is no longer on this shelf, so nothing was deleted. Refresh to see the shelf as it stands now.",
+          action: "refresh",
+        });
+        return;
+      }
+
+      this.books.set(this.books().filter((x) => x.id !== b.id));
+      this.notice.set({
+        kind: "success",
+        text: "Deleted " + b.title + ". " + this.freeSlots() + " slots free on this shelf.",
+        action: null,
+      });
+    } catch {
       this.notice.set({
         kind: "error",
-        text:
-          b.title +
-          " was not found. It is no longer on this shelf, so nothing was deleted. Refresh to see the shelf as it stands now.",
-        action: "refresh",
+        text: b.title + " could not be deleted. Check your connection and try again.",
+        action: null,
       });
-      return;
+    } finally {
+      this.deletingId.set(null);
     }
-    this.books.set(this.books().filter((x) => x.id !== b.id));
-    this.notice.set({
-      kind: "success",
-      text: "Deleted " + b.title + ". " + this.freeSlots() + " slots free on this shelf.",
-      action: null,
-    });
   }
 
   refresh() {
