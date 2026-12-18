@@ -163,7 +163,7 @@ const template = `
         </ui-empty>
       } @else {
         <ui-empty title="No book here matches that"
-                  [description]="'Nothing on ' + shelfName() + ' matches your search and filter. Older books on this shelf are not loaded yet.'">
+                  [description]="'Nothing on ' + shelfName() + ' matches your search and filter.'">
           <button type="button" uiButton variant="secondary" (click)="clearFilters()">Clear search and filter</button>
         </ui-empty>
       }
@@ -260,85 +260,11 @@ export default class Screen extends ScreenBase {
   private readonly route = inject(ActivatedRoute);
 
   maxBooks = 50;
-  olderCount = 41;
   skeletons = [1, 2, 3, 4];
   shelfId = signal(this.route.snapshot.paramMap.get("id") ?? "");
 
-  shelfName = signal("Read in 2026");
-  books = signal([
-    {
-      id: "bk_9142",
-      title: "The Bee Sting",
-      author: "Paul Murray",
-      is_read: false,
-      added: "17 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9138",
-      title: "Orbital",
-      author: "Samantha Harvey",
-      is_read: true,
-      added: "15 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9131",
-      title: "Lonesome Dove",
-      author: "Larry McMurtry",
-      is_read: false,
-      added: "14 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9127",
-      title: "Piranesi",
-      author: "Susanna Clarke",
-      is_read: true,
-      added: "11 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9120",
-      title: "The Vegetarian",
-      author: "Han Kang",
-      is_read: true,
-      added: "9 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9114",
-      title: "Pachinko",
-      author: "Min Jin Lee",
-      is_read: false,
-      added: "6 Dec 2026",
-      stale: true,
-      missing: false,
-    },
-    {
-      id: "bk_9109",
-      title: "Chess Story",
-      author: "Stefan Zweig",
-      is_read: true,
-      added: "30 Nov 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9103",
-      title: "Small Things Like These",
-      author: "Claire Keegan",
-      is_read: false,
-      added: "28 Nov 2026",
-      stale: false,
-      missing: false,
-    },
-  ]);
+  shelfName = signal("This shelf");
+  books = signal([]);
 
   query = signal("");
   tab = signal("all");
@@ -352,8 +278,13 @@ export default class Screen extends ScreenBase {
   editError = signal("");
   confirmId = signal(null);
   notice = signal(null);
-  loading = signal(false);
+  loading = signal(true);
   adding = signal(false);
+
+  constructor() {
+    super();
+    void this.loadBooks();
+  }
 
   get muted() {
     return this.brand.neutralColor;
@@ -371,7 +302,7 @@ export default class Screen extends ScreenBase {
     return "rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset";
   }
 
-  total = computed(() => this.books().length + this.olderCount);
+  total = computed(() => this.books().length);
   freeSlots = computed(() => Math.max(0, this.maxBooks - this.total()));
   isFull = computed(() => this.total() >= this.maxBooks);
   fillPercent = computed(
@@ -430,6 +361,44 @@ export default class Screen extends ScreenBase {
       "Dec",
     ];
     return date.getDate() + " " + months[date.getMonth()] + " " + date.getFullYear();
+  }
+
+  async loadBooks() {
+    this.loading.set(true);
+    try {
+      const { data, error } = await api.GET("/shelves/:id/books".replace(":id", this.shelfId()));
+
+      if (error) {
+        this.books.set([]);
+        this.notice.set({
+          kind: "error",
+          text: "This shelf could not be found. It may have been deleted, or it belongs to another account.",
+          action: null,
+        });
+        return;
+      }
+
+      this.books.set(
+        (data ?? []).map((b) => ({
+          id: b.id,
+          title: b.title,
+          author: b.author,
+          is_read: b.isRead,
+          added: this.formatAdded(b.createdAt),
+          stale: false,
+          missing: false,
+        })),
+      );
+    } catch {
+      this.books.set([]);
+      this.notice.set({
+        kind: "error",
+        text: "Your books could not be loaded. Check your connection and try again.",
+        action: "refresh",
+      });
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   async addBook() {

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "../db.js";
 import { shelves, users } from "../schema.js";
-import { addBook, listBooks, maxBooksPerShelf } from "./service.js";
+import { addBook, listBooks, maxBooksPerShelf, patchBook } from "./service.js";
 
 /** Inserts a bare user row so shelves can reference a real `userId`. */
 async function createUser(): Promise<string> {
@@ -118,6 +118,72 @@ describe("addBook", () => {
     const userId = await createUser();
 
     const result = await addBook(userId, randomUUID(), "Book X", "Author Y");
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("shelf_not_found");
+  });
+});
+
+describe("listBooks", () => {
+  it("ac023 lists books newest-first with title, author and read status", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+
+    const dune = await addBook(userId, shelfId, "Dune", "Frank Herbert");
+    const neuromancer = await addBook(userId, shelfId, "Neuromancer", "William Gibson");
+    expect(dune.ok).toBe(true);
+    expect(neuromancer.ok).toBe(true);
+    if (!neuromancer.ok) return;
+
+    const patched = await patchBook(userId, neuromancer.book.id, { isRead: true });
+    expect(patched.ok).toBe(true);
+
+    const result = await listBooks(userId, shelfId);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.books).toHaveLength(2);
+    expect(result.books[0]).toMatchObject({
+      title: "Neuromancer",
+      author: "William Gibson",
+      isRead: true,
+    });
+    expect(result.books[1]).toMatchObject({
+      title: "Dune",
+      author: "Frank Herbert",
+      isRead: false,
+    });
+  });
+
+  it("ac024 returns an empty list for a shelf with no books", async () => {
+    const userId = await createUser();
+    const shelfId = await createShelfRow(userId);
+
+    const result = await listBooks(userId, shelfId);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.books).toEqual([]);
+  });
+
+  it("ac023 returns not found for a shelf owned by another user", async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const shelfId = await createShelfRow(owner);
+    await addBook(owner, shelfId, "Book X", "Author Y");
+
+    const result = await listBooks(other, shelfId);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.error).toBe("shelf_not_found");
+  });
+
+  it("ac023 returns not found for a nonexistent shelf", async () => {
+    const userId = await createUser();
+
+    const result = await listBooks(userId, randomUUID());
 
     expect(result.ok).toBe(false);
     if (result.ok) return;
