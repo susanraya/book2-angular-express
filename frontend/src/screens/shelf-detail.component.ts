@@ -1,8 +1,10 @@
 // @ts-nocheck -- generated from the approved design under its plain-JavaScript contract; not hand-written TypeScript.
 
-import { Component, signal, computed } from "@angular/core";
+import { Component, inject, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { ActivatedRoute } from "@angular/router";
 
+import { api } from "@/api/client";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -108,9 +110,13 @@ const template = `
           </div>
           <div class="flex flex-wrap items-center justify-between gap-[12px] sm:col-span-2">
             <p class="text-[15px]" [style.color]="muted">{{ freeSlots() }} of {{ maxBooks }} slots free on this shelf</p>
-            <button type="submit" uiButton>
-              <ui-icon name="Plus" class="h-4 w-4" aria-hidden="true"></ui-icon>
-              Add to shelf
+            <button type="submit" uiButton [disabled]="adding()">
+              @if (adding()) {
+                <span>Adding book</span>
+              } @else {
+                <ui-icon name="Plus" class="h-4 w-4" aria-hidden="true"></ui-icon>
+                Add to shelf
+              }
             </button>
           </div>
         </form>
@@ -157,7 +163,7 @@ const template = `
         </ui-empty>
       } @else {
         <ui-empty title="No book here matches that"
-                  [description]="'Nothing on ' + shelfName() + ' matches your search and filter. Older books on this shelf are not loaded yet.'">
+                  [description]="'Nothing on ' + shelfName() + ' matches your search and filter.'">
           <button type="button" uiButton variant="secondary" (click)="clearFilters()">Clear search and filter</button>
         </ui-empty>
       }
@@ -183,7 +189,9 @@ const template = `
                   </p>
                 }
                 <div class="flex flex-wrap gap-[7px] sm:col-span-2">
-                  <button type="submit" uiButton size="sm">Save changes</button>
+                  <button type="submit" uiButton size="sm" [disabled]="savingEdit()">
+                    {{ savingEdit() ? 'Saving changes' : 'Save changes' }}
+                  </button>
                   <button type="button" uiButton variant="ghost" size="sm" (click)="cancelEdit()">Cancel</button>
                 </div>
               </form>
@@ -207,14 +215,16 @@ const template = `
                   } @else {
                     <span uiBadge variant="secondary">Unread</span>
                   }
-                  <button type="button" uiButton variant="secondary" size="sm" (click)="toggleRead(b)">
-                    {{ b.is_read ? 'Mark unread' : 'Mark read' }}
+                  <button type="button" uiButton variant="secondary" size="sm"
+                          [disabled]="togglingId() === b.id" (click)="toggleRead(b)">
+                    {{ togglingId() === b.id ? 'Updating status' : (b.is_read ? 'Mark unread' : 'Mark read') }}
                   </button>
                   <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Edit ' + b.title" (click)="startEdit(b)">
                     <ui-icon name="Edit" class="h-4 w-4" aria-hidden="true"></ui-icon>
                     Edit
                   </button>
-                  <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Delete ' + b.title" (click)="askDelete(b)">
+                  <button type="button" uiButton variant="ghost" size="sm" [attr.aria-label]="'Delete ' + b.title"
+                          [disabled]="deletingId() === b.id" (click)="askDelete(b)">
                     <ui-icon name="Trash" class="h-4 w-4" aria-hidden="true"></ui-icon>
                     Delete
                   </button>
@@ -228,7 +238,10 @@ const template = `
                   <p class="text-[15px]">Delete {{ b.title }} from this shelf? It cannot be brought back.</p>
                   <span class="flex gap-[7px]">
                     <button type="button" uiButton variant="ghost" size="sm" (click)="confirmId.set(null)">Keep it</button>
-                    <button type="button" uiButton variant="destructive" size="sm" (click)="deleteBook(b)">Delete book</button>
+                    <button type="button" uiButton variant="destructive" size="sm"
+                            [disabled]="deletingId() === b.id" (click)="deleteBook(b)">
+                      {{ deletingId() === b.id ? 'Deleting book' : 'Delete book' }}
+                    </button>
                   </span>
                 </div>
               }
@@ -251,85 +264,14 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
-  maxBooks = 50;
-  olderCount = 41;
-  skeletons = [1, 2, 3, 4];
+  private readonly route = inject(ActivatedRoute);
 
-  shelfName = signal("Read in 2026");
-  books = signal([
-    {
-      id: "bk_9142",
-      title: "The Bee Sting",
-      author: "Paul Murray",
-      is_read: false,
-      added: "17 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9138",
-      title: "Orbital",
-      author: "Samantha Harvey",
-      is_read: true,
-      added: "15 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9131",
-      title: "Lonesome Dove",
-      author: "Larry McMurtry",
-      is_read: false,
-      added: "14 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9127",
-      title: "Piranesi",
-      author: "Susanna Clarke",
-      is_read: true,
-      added: "11 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9120",
-      title: "The Vegetarian",
-      author: "Han Kang",
-      is_read: true,
-      added: "9 Dec 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9114",
-      title: "Pachinko",
-      author: "Min Jin Lee",
-      is_read: false,
-      added: "6 Dec 2026",
-      stale: true,
-      missing: false,
-    },
-    {
-      id: "bk_9109",
-      title: "Chess Story",
-      author: "Stefan Zweig",
-      is_read: true,
-      added: "30 Nov 2026",
-      stale: false,
-      missing: false,
-    },
-    {
-      id: "bk_9103",
-      title: "Small Things Like These",
-      author: "Claire Keegan",
-      is_read: false,
-      added: "28 Nov 2026",
-      stale: false,
-      missing: false,
-    },
-  ]);
+  maxBooks = 50;
+  skeletons = [1, 2, 3, 4];
+  shelfId = signal(this.route.snapshot.paramMap.get("id") ?? "");
+
+  shelfName = signal("This shelf");
+  books = signal([]);
 
   query = signal("");
   tab = signal("all");
@@ -343,7 +285,16 @@ export default class Screen extends ScreenBase {
   editError = signal("");
   confirmId = signal(null);
   notice = signal(null);
-  loading = signal(false);
+  loading = signal(true);
+  adding = signal(false);
+  savingEdit = signal(false);
+  togglingId = signal(null);
+  deletingId = signal(null);
+
+  constructor() {
+    super();
+    void this.loadBooks();
+  }
 
   get muted() {
     return this.brand.neutralColor;
@@ -361,7 +312,7 @@ export default class Screen extends ScreenBase {
     return "rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset";
   }
 
-  total = computed(() => this.books().length + this.olderCount);
+  total = computed(() => this.books().length);
   freeSlots = computed(() => Math.max(0, this.maxBooks - this.total()));
   isFull = computed(() => this.total() >= this.maxBooks);
   fillPercent = computed(
@@ -402,7 +353,65 @@ export default class Screen extends ScreenBase {
     this.editError.set("");
   }
 
-  addBook() {
+  formatAdded(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    return date.getDate() + " " + months[date.getMonth()] + " " + date.getFullYear();
+  }
+
+  async loadBooks() {
+    this.loading.set(true);
+    try {
+      const { data, error } = await api.GET("/shelves/:id/books".replace(":id", this.shelfId()));
+
+      if (error) {
+        this.books.set([]);
+        this.notice.set({
+          kind: "error",
+          text: "This shelf could not be found. It may have been deleted, or it belongs to another account.",
+          action: null,
+        });
+        return;
+      }
+
+      this.books.set(
+        (data ?? []).map((b) => ({
+          id: b.id,
+          title: b.title,
+          author: b.author,
+          is_read: b.isRead,
+          added: this.formatAdded(b.createdAt),
+          stale: false,
+          missing: false,
+        })),
+      );
+    } catch {
+      this.books.set([]);
+      this.notice.set({
+        kind: "error",
+        text: "Your books could not be loaded. Check your connection and try again.",
+        action: "refresh",
+      });
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async addBook() {
     const t = this.newTitle().trim();
     const a = this.newAuthor().trim();
     this.titleError.set(t ? "" : "Enter the book title.");
@@ -415,46 +424,102 @@ export default class Screen extends ScreenBase {
       });
       return;
     }
-    if (this.isFull()) {
+    if (this.adding()) return;
+    this.adding.set(true);
+    try {
+      const { data, error } = await api.POST("/shelves/:id/books".replace(":id", this.shelfId()), {
+        body: { title: t, author: a },
+      });
+
+      if (error) {
+        if (error.error === "shelf_full") {
+          this.notice.set({
+            kind: "error",
+            text: error.message || "This shelf has reached its book limit",
+            action: null,
+          });
+          return;
+        }
+        this.notice.set({
+          kind: "error",
+          text: error.message || "That book could not be added. Try again.",
+          action: null,
+        });
+        return;
+      }
+
+      if (data) {
+        const book = {
+          id: data.id,
+          title: data.title,
+          author: data.author,
+          is_read: data.isRead,
+          added: this.formatAdded(data.createdAt),
+          stale: false,
+          missing: false,
+        };
+        this.books.set([book].concat(this.books()));
+        this.newTitle.set("");
+        this.newAuthor.set("");
+        this.titleError.set("");
+        this.authorError.set("");
+        this.clearFilters();
+        this.notice.set({
+          kind: "success",
+          text: "Added " + data.title + " to " + this.shelfName() + ", marked unread.",
+          action: null,
+        });
+      }
+    } catch {
       this.notice.set({
         kind: "error",
-        text:
-          this.shelfName() + " is full at " + this.maxBooks + " books. Delete one to free a slot.",
+        text: "That book could not be added. Check your connection and try again.",
         action: null,
       });
-      return;
+    } finally {
+      this.adding.set(false);
     }
-    const book = {
-      id: "bk_" + Date.now(),
-      title: t,
-      author: a,
-      is_read: false,
-      added: "just now",
-      stale: false,
-      missing: false,
-    };
-    this.books.set([book].concat(this.books()));
-    this.newTitle.set("");
-    this.newAuthor.set("");
-    this.titleError.set("");
-    this.authorError.set("");
-    this.clearFilters();
-    this.notice.set({
-      kind: "success",
-      text: "Added " + t + " to " + this.shelfName() + ", marked unread.",
-      action: null,
-    });
   }
 
-  toggleRead(b) {
-    this.books.set(
-      this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { is_read: !x.is_read }) : x)),
-    );
-    this.notice.set({
-      kind: "success",
-      text: b.title + (b.is_read ? " is back on the unread pile." : " is marked read."),
-      action: null,
-    });
+  async toggleRead(b) {
+    if (this.togglingId() !== null) return;
+    this.togglingId.set(b.id);
+    const nextRead = !b.is_read;
+    try {
+      const { data, error } = await api.PATCH("/books/:id".replace(":id", b.id), {
+        body: { isRead: nextRead },
+      });
+
+      if (error) {
+        this.notice.set({
+          kind: "error",
+          text: error.message || "That status could not be saved. Try again.",
+          action: null,
+        });
+        return;
+      }
+
+      if (data) {
+        this.books.set(
+          this.books().map((x) =>
+            x.id === b.id ? Object.assign({}, x, { is_read: data.isRead }) : x,
+          ),
+        );
+        this.notice.set({
+          kind: "success",
+          text: b.title + (data.isRead ? " is marked read." : " is back on the unread pile."),
+          action: null,
+        });
+      }
+    } catch {
+      this.notice.set({
+        kind: "error",
+        text: "That status could not be saved. Check your connection and try again.",
+        action: null,
+      });
+    } finally {
+      this.togglingId.set(null);
+    }
   }
 
   startEdit(b) {
@@ -470,19 +535,44 @@ export default class Screen extends ScreenBase {
     this.editError.set("");
   }
 
-  saveEdit(b) {
+  async saveEdit(b) {
     const t = this.editTitle().trim();
     const a = this.editAuthor().trim();
     if (!t || !a) {
       this.editError.set("Both a title and an author are required. Your changes are still here.");
       return;
     }
-    this.books.set(
-      this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { title: t, author: a }) : x)),
-    );
-    this.editingId.set(null);
-    this.editError.set("");
-    this.notice.set({ kind: "success", text: "Saved " + t + " by " + a + ".", action: null });
+    if (this.savingEdit()) return;
+    this.savingEdit.set(true);
+    try {
+      const { data, error } = await api.PATCH("/books/:id".replace(":id", b.id), {
+        body: { title: t, author: a },
+      });
+
+      if (error) {
+        this.editError.set(error.message || "That edit could not be saved. Try again.");
+        return;
+      }
+
+      if (data) {
+        this.books.set(
+          this.books().map((x) =>
+            x.id === b.id ? Object.assign({}, x, { title: data.title, author: data.author }) : x,
+          ),
+        );
+        this.editingId.set(null);
+        this.editError.set("");
+        this.notice.set({
+          kind: "success",
+          text: "Saved " + data.title + " by " + data.author + ".",
+          action: null,
+        });
+      }
+    } catch {
+      this.editError.set("That edit could not be saved. Check your connection and try again.");
+    } finally {
+      this.savingEdit.set(false);
+    }
   }
 
   askDelete(b) {
@@ -490,27 +580,42 @@ export default class Screen extends ScreenBase {
     this.confirmId.set(b.id);
   }
 
-  deleteBook(b) {
+  async deleteBook(b) {
     this.confirmId.set(null);
-    if (b.stale) {
-      this.books.set(
-        this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { missing: true }) : x)),
-      );
+    if (this.deletingId() !== null) return;
+    this.deletingId.set(b.id);
+    try {
+      const { error } = await api.DELETE("/books/:id".replace(":id", b.id));
+
+      if (error) {
+        this.books.set(
+          this.books().map((x) => (x.id === b.id ? Object.assign({}, x, { missing: true }) : x)),
+        );
+        this.notice.set({
+          kind: "error",
+          text:
+            b.title +
+            " was not found. It is no longer on this shelf, so nothing was deleted. Refresh to see the shelf as it stands now.",
+          action: "refresh",
+        });
+        return;
+      }
+
+      this.books.set(this.books().filter((x) => x.id !== b.id));
+      this.notice.set({
+        kind: "success",
+        text: "Deleted " + b.title + ". " + this.freeSlots() + " slots free on this shelf.",
+        action: null,
+      });
+    } catch {
       this.notice.set({
         kind: "error",
-        text:
-          b.title +
-          " was not found. It is no longer on this shelf, so nothing was deleted. Refresh to see the shelf as it stands now.",
-        action: "refresh",
+        text: b.title + " could not be deleted. Check your connection and try again.",
+        action: null,
       });
-      return;
+    } finally {
+      this.deletingId.set(null);
     }
-    this.books.set(this.books().filter((x) => x.id !== b.id));
-    this.notice.set({
-      kind: "success",
-      text: "Deleted " + b.title + ". " + this.freeSlots() + " slots free on this shelf.",
-      action: null,
-    });
   }
 
   refresh() {

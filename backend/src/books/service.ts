@@ -9,8 +9,16 @@ import { and, desc, eq } from "drizzle-orm";
 
 import type { BookPatchIn } from "../api-models.js";
 import { db } from "../db.js";
-import { BOOK_NOT_FOUND, SHELF_NOT_FOUND } from "../errors.js";
+import { BOOK_NOT_FOUND, SHELF_FULL, SHELF_NOT_FOUND, VALIDATION_ERROR } from "../errors.js";
 import { books, shelves } from "../schema.js";
+
+/**
+ * The maximum number of books a single shelf may hold: an operator-configured
+ * deployment setting (MAX_BOOKS_PER_SHELF), defaulting to 50, not user-editable.
+ */
+export function maxBooksPerShelf(): number {
+  return Number(process.env.MAX_BOOKS_PER_SHELF ?? 50);
+}
 
 export type Book = {
   id: string;
@@ -23,10 +31,11 @@ export type Book = {
 export type ListBooksResult =
   { ok: true; books: Book[] } | { ok: false; error: typeof SHELF_NOT_FOUND };
 
-export type AddBookResult = { ok: true; book: Book } | { ok: false; error: typeof SHELF_NOT_FOUND };
+export type AddBookResult =
+  { ok: true; book: Book } | { ok: false; error: typeof SHELF_NOT_FOUND | typeof SHELF_FULL };
 
 export type PatchBookResult =
-  { ok: true; book: Book } | { ok: false; error: typeof BOOK_NOT_FOUND };
+  { ok: true; book: Book } | { ok: false; error: typeof BOOK_NOT_FOUND | typeof VALIDATION_ERROR };
 
 export type DeleteBookResult = { ok: true } | { ok: false; error: typeof BOOK_NOT_FOUND };
 
@@ -69,7 +78,8 @@ export async function listBooks(userId: string, shelfId: string): Promise<ListBo
 /**
  * Adds a book with `title` and `author` (unread by default) to `userId`'s shelf
  * `shelfId`. Reports `SHELF_NOT_FOUND` when the shelf does not exist or is not owned by
- * `userId`.
+ * `userId`. Reports `SHELF_FULL`, and adds nothing, when the shelf already holds
+ * `MAX_BOOKS_PER_SHELF` books.
  */
 export async function addBook(
   userId: string,
@@ -82,6 +92,14 @@ export async function addBook(
   }
 
   const database = await db();
+  const existing = await database
+    .select({ id: books.id })
+    .from(books)
+    .where(eq(books.shelfId, shelfId));
+  if (existing.length >= maxBooksPerShelf()) {
+    return { ok: false, error: SHELF_FULL };
+  }
+
   const id = randomUUID();
   const createdAt = new Date();
   const isRead = false;
@@ -90,8 +108,17 @@ export async function addBook(
   return { ok: true, book: { id, title, author, isRead, createdAt } };
 }
 
+/** Matches a well-formed UUID, the only shape book and shelf ids ever take. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** The book row for `bookId`, only when it sits on a shelf owned by `userId`. */
 async function ownedBook(userId: string, bookId: string) {
+  if (!UUID_RE.test(bookId)) {
+    // A malformed id can never match a real book: report not found rather than let the
+    // database reject it as an invalid uuid literal.
+    return undefined;
+  }
+
   const database = await db();
   const rows = await database
     .select({
@@ -110,14 +137,22 @@ async function ownedBook(userId: string, bookId: string) {
 
 /**
  * Edits `userId`'s book `bookId`: any of `title`, `author` and `isRead` given in `patch`
- * replace the current value, the rest stay as they are. Reports `BOOK_NOT_FOUND` when the
- * book does not exist or is not owned by `userId` (via its shelf).
+ * replace the current value, the rest stay as they are. Reports `VALIDATION_ERROR` when a
+ * given `title` or `author` is empty, and changes nothing. Reports `BOOK_NOT_FOUND` when
+ * the book does not exist or is not owned by `userId` (via its shelf).
  */
 export async function patchBook(
   userId: string,
   bookId: string,
   patch: BookPatchIn,
 ): Promise<PatchBookResult> {
+  if (patch.title !== undefined && patch.title.length === 0) {
+    return { ok: false, error: VALIDATION_ERROR };
+  }
+  if (patch.author !== undefined && patch.author.length === 0) {
+    return { ok: false, error: VALIDATION_ERROR };
+  }
+
   const existing = await ownedBook(userId, bookId);
   if (!existing) {
     return { ok: false, error: BOOK_NOT_FOUND };

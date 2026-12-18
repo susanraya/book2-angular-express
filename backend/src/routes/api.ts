@@ -32,6 +32,7 @@ import {
   EMAIL_ALREADY_IN_USE,
   NAME_TAKEN,
   SESSION_INVALID,
+  SHELF_FULL,
   SHELF_NOT_FOUND,
   SIGN_IN_FAILED,
   VALIDATION_ERROR,
@@ -418,12 +419,18 @@ registry.registerPath({
       description: SHELF_NOT_FOUND.message,
       content: { "application/json": { schema: ErrorOut } },
     },
+    409: {
+      description: SHELF_FULL.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
   },
 });
 router.post("/shelves/:id/books", requireSession, async (req, res) => {
   const parsed = BookIn.safeParse(req.body);
   if (!parsed.success) {
-    const message = parsed.error.issues[0]?.message ?? VALIDATION_ERROR.message;
+    // AC-021 asks for a single message naming both required fields, whichever one (or
+    // both) was missing, not just the first field zod happened to flag.
+    const message = "title and author are required";
     res.status(VALIDATION_ERROR.status).json({ error: VALIDATION_ERROR.error, message });
     return;
   }
